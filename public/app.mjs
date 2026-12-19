@@ -1,4 +1,4 @@
-import { generateNames, lineages, readPack, sites, starter } from './engine.mjs'
+import { generateNames, lineages, meaningLanguages, readPack, sites, starter, translateMeaning } from './engine.mjs'
 
 const byId = (id) => document.getElementById(id)
 const editor = byId('editor')
@@ -15,18 +15,130 @@ let names = []
 for (const [value, { label }] of Object.entries(lineages)) {
   editor.elements.lineage.add(new Option(label, value))
 }
+for (const [value, label] of Object.entries(meaningLanguages)) {
+  editor.elements.meaningLanguage.add(new Option(label, value))
+}
 for (const [value, label] of Object.entries(sites)) {
   site.add(new Option(label, value))
 }
-byId('keys').textContent = Object.keys(sites).join(' · ')
+const endings = byId('endings')
+const roots = byId('roots')
+const flagDraft = () => { saved.textContent = 'Unapplied changes' }
+let draftMeaningLanguage = pack.meaningLanguage
+
+function labelSites(select, language, fallback) {
+  for (const option of select.options) {
+    const label = option.value === 'any' && fallback ? 'Any settlement' : sites[option.value]
+    option.textContent = translateMeaning(label, language)
+  }
+}
+
+const starterRoots = new Map(starter.roots.split('\n').map((row) => row.split(' = ')))
+const starterEndings = new Map(starter.endings.split('\n').map((row) => {
+  const [tag, ending, meaning] = row.split(' | ')
+  return [`${tag}|${ending}`, meaning]
+}))
+
+editor.elements.meaningLanguage.addEventListener('change', ({ target }) => {
+  const next = target.value
+  function translateStarter(input, original) {
+    if (original && input.value === translateMeaning(original, draftMeaningLanguage)) {
+      input.value = translateMeaning(original, next)
+    }
+  }
+  for (const row of roots.children) {
+    const [root, meaning] = row.querySelectorAll('input')
+    translateStarter(meaning, starterRoots.get(root.value))
+  }
+  for (const row of endings.children) {
+    const select = row.querySelector('select')
+    const [ending, meaning] = row.querySelectorAll('input')
+    translateStarter(meaning, starterEndings.get(`${select.value}|${ending.value}`))
+    labelSites(select, next, true)
+  }
+  draftMeaningLanguage = next
+  flagDraft()
+})
+
+function addEnding(tag = 'any', form = '', meaning = '') {
+  const row = document.createElement('div')
+  row.className = 'ending-row'
+  const useAt = document.createElement('select')
+  useAt.setAttribute('aria-label', 'Use ending at')
+  for (const [value, label] of Object.entries(sites)) {
+    useAt.add(new Option(label, value))
+  }
+  labelSites(useAt, draftMeaningLanguage, true)
+  useAt.value = tag
+  const suffix = mappingInput('Ending', form, 'e.g. vei', true)
+  const gloss = mappingInput('Meaning', meaning, 'e.g. bay', true)
+  row.append(useAt, suffix, gloss, removeButton(row, 'ending', 'add-ending'))
+  endings.append(row)
+  return useAt
+}
+
+function mappingInput(label, value, placeholder, required = false) {
+  const input = document.createElement('input')
+  input.setAttribute('aria-label', label)
+  input.placeholder = placeholder
+  input.required = required
+  input.spellcheck = false
+  input.value = value
+  return input
+}
+
+function removeButton(row, type, addId) {
+  const remove = document.createElement('button')
+  remove.type = 'button'
+  remove.textContent = '×'
+  remove.setAttribute('aria-label', `Remove ${type}`)
+  remove.addEventListener('click', () => {
+    const next = row.nextElementSibling || row.previousElementSibling
+    row.remove()
+    const target = next?.querySelector('input, select') ?? byId(addId)
+    target.focus()
+    flagDraft()
+  })
+  return remove
+}
+
+function addRoot(form = '', meaning = '') {
+  const row = document.createElement('div')
+  row.className = 'root-row'
+  const root = mappingInput('Root', form, 'e.g. vel', true)
+  const gloss = mappingInput('Root meaning', meaning, 'e.g. alder')
+  row.append(root, gloss, removeButton(row, 'root', 'add-root'))
+  roots.append(row)
+  return root
+}
+
+byId('add-root').addEventListener('click', () => {
+  addRoot().focus()
+  flagDraft()
+})
+
+byId('add-ending').addEventListener('click', () => {
+  addEnding().focus()
+  flagDraft()
+})
 
 function fillEditor() {
-  for (const field of Object.keys(pack).filter((field) => field !== 'version')) {
+  draftMeaningLanguage = pack.meaningLanguage
+  for (const field of Object.keys(pack).filter((field) => field !== 'version' && field !== 'endings' && field !== 'roots')) {
     editor.elements[field].value = pack[field]
+  }
+  endings.replaceChildren()
+  for (const line of pack.endings.split('\n').filter((line) => line.trim())) {
+    addEnding(...line.split('|').map((part) => part.trim()))
+  }
+  roots.replaceChildren()
+  for (const line of pack.roots.split('\n').filter((line) => line.trim())) {
+    addRoot(...line.split('=').map((part) => part.trim()))
   }
 }
 
 function render() {
+  labelSites(site, pack.meaningLanguage, false)
   results.replaceChildren()
   notice.textContent = ''
   byId('language-caption').textContent = `${pack.title} · ${lineages[pack.lineage].label}`
@@ -82,7 +194,7 @@ try {
 fillEditor()
 render()
 
-editor.addEventListener('input', () => { saved.textContent = 'Unapplied changes' })
+editor.addEventListener('input', flagDraft)
 editor.elements.lineage.addEventListener('change', ({ target }) => {
   const { onset, vowel, coda, patterns } = lineages[target.value]
   for (const [field, value] of Object.entries({ onset, vowel, coda, patterns })) {
@@ -93,7 +205,19 @@ editor.addEventListener('submit', (event) => event.preventDefault())
 byId('apply').addEventListener('click', () => {
   if (!editor.reportValidity()) return
   try {
-    savePack({ ...Object.fromEntries(new FormData(editor)), version: 1 })
+    const endingLines = [...endings.children].map((row) =>
+      [...row.querySelectorAll('select, input')].map((input) => input.value.trim()).join(' | '),
+    )
+    const rootLines = [...roots.children].map((row) => {
+      const [root, meaning] = [...row.querySelectorAll('input')].map((input) => input.value.trim())
+      return meaning ? `${root} = ${meaning}` : root
+    })
+    savePack({
+      ...Object.fromEntries(new FormData(editor)),
+      endings: endingLines.join('\n'),
+      roots: rootLines.join('\n'),
+      version: 1,
+    })
   } catch (error) {
     saved.textContent = error.message
   }

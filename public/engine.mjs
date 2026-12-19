@@ -7,6 +7,53 @@ export const sites = {
   port: 'Port', market: 'Market town', fort: 'Fort',
 }
 
+export const meaningLanguages = {
+  en: 'English', 'zh-Hans': '简体中文', es: 'Español', de: 'Deutsch',
+}
+
+// English keys identify the built-in meanings and site labels only.
+export const translations = {
+  'zh-Hans': {
+    settlement: '聚落', farmstead: '农庄', bay: '海湾', shore: '海岸', headland: '岬角',
+    'river mouth': '河口', ford: '浅滩渡口', island: '岛屿', valley: '山谷', pass: '山口',
+    harbour: '港湾', woodland: '林地', alder: '桤木', raven: '渡鸦', pale: '浅色', red: '红色',
+    sun: '太阳', cold: '寒冷', 'ash tree': '白蜡树', great: '大', green: '绿色', long: '长',
+    wind: '风', sheltered: '避风', 'Any settlement': '任意聚落', Settlement: '聚落',
+    'Open coast': '开阔海岸', 'Sheltered bay': '避风海湾', Headland: '岬角', 'River mouth': '河口',
+    Riverside: '河畔', 'River crossing': '河流渡口', Confluence: '河流交汇处', Lakeside: '湖畔',
+    Island: '岛屿', Valley: '山谷', Highlands: '高地', Mountain: '山地', 'Mountain pass': '山口',
+    Forest: '森林', Wetland: '湿地', Port: '港口', 'Market town': '集镇', Fort: '堡垒',
+  },
+  es: {
+    settlement: 'asentamiento', farmstead: 'granja', bay: 'bahía', shore: 'costa', headland: 'cabo',
+    'river mouth': 'desembocadura', ford: 'vado', island: 'isla', valley: 'valle', pass: 'puerto de montaña',
+    harbour: 'puerto', woodland: 'arboleda', alder: 'aliso', raven: 'cuervo', pale: 'pálido', red: 'rojo',
+    sun: 'sol', cold: 'frío', 'ash tree': 'fresno', great: 'grande', green: 'verde', long: 'largo',
+    wind: 'viento', sheltered: 'resguardado', 'Any settlement': 'Cualquier asentamiento', Settlement: 'Asentamiento',
+    'Open coast': 'Costa abierta', 'Sheltered bay': 'Bahía resguardada', Headland: 'Cabo',
+    'River mouth': 'Desembocadura', Riverside: 'Ribera', 'River crossing': 'Cruce fluvial',
+    Confluence: 'Confluencia', Lakeside: 'Orilla del lago', Island: 'Isla', Valley: 'Valle',
+    Highlands: 'Tierras altas', Mountain: 'Montaña', 'Mountain pass': 'Puerto de montaña',
+    Forest: 'Bosque', Wetland: 'Humedal', Port: 'Puerto', 'Market town': 'Villa de mercado', Fort: 'Fuerte',
+  },
+  de: {
+    settlement: 'Siedlung', farmstead: 'Gehöft', bay: 'Bucht', shore: 'Küste', headland: 'Kap',
+    'river mouth': 'Flussmündung', ford: 'Furt', island: 'Insel', valley: 'Tal', pass: 'Pass',
+    harbour: 'Hafen', woodland: 'Gehölz', alder: 'Erle', raven: 'Rabe', pale: 'blass', red: 'rot',
+    sun: 'Sonne', cold: 'kalt', 'ash tree': 'Esche', great: 'groß', green: 'grün', long: 'lang',
+    wind: 'Wind', sheltered: 'windgeschützt', 'Any settlement': 'Beliebige Siedlung', Settlement: 'Siedlung',
+    'Open coast': 'Offene Küste', 'Sheltered bay': 'Geschützte Bucht', Headland: 'Kap',
+    'River mouth': 'Flussmündung', Riverside: 'Flussufer', 'River crossing': 'Flussübergang',
+    Confluence: 'Zusammenfluss', Lakeside: 'Seeufer', Island: 'Insel', Valley: 'Tal',
+    Highlands: 'Hochland', Mountain: 'Berg', 'Mountain pass': 'Gebirgspass',
+    Forest: 'Wald', Wetland: 'Feuchtgebiet', Port: 'Hafen', 'Market town': 'Marktort', Fort: 'Festung',
+  },
+}
+
+export function translateMeaning(text, language) {
+  return Object.hasOwn(translations[language] ?? {}, text) ? translations[language][text] : text
+}
+
 export const lineages = {
   original: { label: 'Original', onset: 'b d f k l m n r s t v', vowel: 'a e i o u', coda: 'l n r s', patterns: 'CV CVN CVCV' },
   norse: { label: 'Norwegian-inspired', onset: 'br d f h k l r sk st v', vowel: 'a ei i o u ø', coda: 'ld lm n nd r rn', patterns: 'CVN CVCV' },
@@ -18,6 +65,7 @@ export const starter = {
   version: 1,
   title: 'Veyric',
   lineage: 'norse',
+  meaningLanguage: 'en',
   onset: lineages.norse.onset,
   vowel: lineages.norse.vowel,
   coda: lineages.norse.coda,
@@ -36,11 +84,12 @@ export function readPack(input) {
   if (input?.version !== 1) throw new Error('Choose a version 1 language pack.')
   const pack = { version: 1 }
   for (const field of Object.keys(starter).filter((field) => field !== 'version')) {
-    const value = input[field]
+    const value = field === 'meaningLanguage' && input[field] === undefined ? 'en' : input[field]
     if (typeof value !== 'string' || value.length > 8000) throw new Error(`Invalid field: ${field}.`)
     pack[field] = (field === 'separator' ? value : value.trim()).normalize('NFC')
   }
   if (!pack.title || pack.title.length > 80) throw new Error('Give your language a name of up to 80 characters.')
+  if (!Object.hasOwn(meaningLanguages, pack.meaningLanguage)) throw new Error('Choose a supported language for meanings.')
   if (!Object.hasOwn(lineages, pack.lineage) || !['', '-', ' '].includes(pack.separator)) {
     throw new Error('Choose a supported lineage and joining style.')
   }
@@ -55,13 +104,13 @@ export function readPack(input) {
   for (const line of lines(roots)) {
     const [form, meaning, extra] = line.split('=').map((part) => part.trim())
     if (!letters.test(form) || (meaning !== undefined && !meaning) || extra !== undefined) {
-      throw new Error('Write one root per line, for example vel = alder.')
+      throw new Error('Use letters for each root, such as vel. A root meaning cannot contain an equals sign.')
     }
   }
   for (const line of lines(endings)) {
     const [site, form, meaning, extra] = line.split('|').map((part) => part.trim())
     if (!Object.hasOwn(sites, site) || !letters.test(form ?? '') || !meaning || extra !== undefined) {
-      throw new Error('Write endings as site | ending | meaning, for example bay | vei | bay.')
+      throw new Error('Choose a site and enter an ending and its meaning. Use letters for the ending and leave vertical bars out of the meaning.')
     }
   }
   if (!lines(endings).length) throw new Error('Add at least one ending.')

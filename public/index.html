@@ -21,15 +21,24 @@
         <label>Language name<input name="title" maxlength="80" required></label>
         <label>Lineage hint<select name="lineage"></select></label>
       </div>
-      <label class="block">Place endings
-        <textarea name="endings" rows="6" maxlength="8000" spellcheck="false" required aria-describedby="ending-help"></textarea>
-        <small id="ending-help">One per line: site · ending · meaning, separated by |. Use <code>any</code> for a general ending.</small>
+      <label class="block">Language for meanings<select name="meaningLanguage"></select>
+        <small>Changes the starter glosses and site labels. Custom glosses can be written in any language.</small>
       </label>
-      <details class="site-keys"><summary>Supported site keys</summary><p id="keys"></p></details>
-      <label class="block">Root lexicon
-        <textarea name="roots" rows="4" maxlength="8000" spellcheck="false" aria-describedby="root-help"></textarea>
-        <small id="root-help">One per line, such as <code>vel = alder</code>. New roots also come from the sound patterns.</small>
-      </label>
+      <fieldset class="ending-editor">
+        <legend>Place endings</legend>
+        <p class="ending-example">Starter example: <strong>vel</strong> “alder” + <strong>vei</strong> “bay” → <strong>Velvei</strong>.</p>
+        <p class="mapping-help">A matching site uses its own endings. Use “Any settlement” to supply endings for places without a match.</p>
+        <div class="ending-head" aria-hidden="true"><span>Use at</span><span>Ending</span><span>Meaning</span><span></span></div>
+        <div id="endings"></div>
+        <button id="add-ending" type="button">Add ending +</button>
+      </fieldset>
+      <fieldset class="lexicon-editor">
+        <legend>Root lexicon</legend>
+        <p class="mapping-help">Give recurring roots a meaning, such as <strong>vel</strong> for alder. The generator also invents roots from your sound patterns.</p>
+        <div class="root-head" aria-hidden="true"><span>Root</span><span>Meaning <span class="optional">optional</span></span><span></span></div>
+        <div id="roots"></div>
+        <button id="add-root" type="button">Add root +</button>
+      </fieldset>
       <details class="sounds">
         <summary>Sounds &amp; spelling</summary>
         <div class="fields">

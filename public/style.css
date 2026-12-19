@@ -70,3 +70,16 @@ summary { cursor: pointer; }
 .reference a { color: var(--green); text-underline-offset: 3px; }
 @media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } }
 @media (max-width: 350px) { .fields, .site .fields { grid-template-columns: 1fr; } }
+.ending-editor, .lexicon-editor { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+.ending-editor legend, .lexicon-editor legend { padding: 0; font-size: .86rem; font-weight: 650; }
+.ending-example { margin-top: 5px; font-size: .8rem; }
+.mapping-help { margin-block: 5px 10px; font-size: .77rem; color: var(--muted); }
+.ending-head, .ending-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .76fr) minmax(0, 1fr) 30px; align-items: center; gap: 5px; }
+.ending-head, .root-head { font-size: .72rem; font-weight: 650; padding-inline: 2px; }
+.ending-row input, .ending-row select, .root-row input { padding-inline: 5px; }
+.ending-row button, .root-row button { padding: 7px 0; margin-top: 5px; font-size: .87rem; }
+#endings, #roots { max-height: 212px; overflow: auto; padding: 2px 3px 3px; scrollbar-gutter: stable; }
+#add-ending, #add-root { margin-top: 7px; }
+
+.root-head, .root-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 30px; align-items: center; gap: 5px; }
+#roots { max-height: 146px; }

@@ -5,9 +5,13 @@ A standalone place-name maker for editable fictional naming languages.
 Serve the static app with `python3 -m http.server 4173 --bind 127.0.0.1 --directory public` and open http://127.0.0.1:4173/.
 
 - Choose a lineage hint to load editable phonotactic defaults, or start with the Original inventory. Changing the hint replaces the draft sound settings.
-- Add roots and meanings, site-tagged endings, and optional spelling rules. **Apply pack** saves one active pack to browser storage. **Export pack** saves the applied version as JSON. **Import pack** applies it and replaces the current draft.
+- Edit the root and ending tables, then add optional spelling rules. Language for meanings changes the starter glosses and site labels in English, Simplified Chinese, Spanish or German. Custom glosses can use any language. **Apply pack** saves one active pack to browser storage. **Export pack** saves the applied version as JSON. **Import pack** applies it and replaces the current draft.
 - Choose the position hint to control the meaning of the suffix. The optional free-text site ID (or coordinates supplied as text) and seed make batches reproducible. Coordinates have no terrain lookup.
 - Unknown endings for a particular site fall back to `any` with a visible status. Generated stems have no assigned root meaning. Literal spelling replacements run in order after joining the root and suffix.
+
+## Pack limits
+
+Each root lexicon, ending list, or sound and spelling field can hold up to 8,000 characters in the JSON pack. Roots and endings use letters, accents, and optional hyphens or apostrophes, and a gloss can use ordinary words or phrases. Root meanings reserve `=` and ending meanings reserve `|` for the JSON pack’s line format. Generation offers 12 names per browser batch.
 
 ## Reuse a pack
 
