@@ -5,6 +5,7 @@ const editor = byId('editor')
 const site = byId('site')
 const seed = byId('seed')
 const key = byId('key')
+const rootSource = byId('root-source')
 const results = byId('results')
 const notice = byId('notice')
 const saved = byId('saved')
@@ -187,7 +188,9 @@ function render() {
   notice.textContent = ''
   byId('language-caption').textContent = `${pack.title} · ${lineages[pack.lineage].label}`
   try {
-    const batch = generateNames(pack, { site: site.value, key: key.value.trim(), seed: seed.value })
+    const batch = generateNames(pack, {
+      site: site.value, key: key.value.trim(), seed: seed.value, rootSource: rootSource.value,
+    })
     names = batch.names
     const messages = []
     if (batch.usedFallback) messages.push('Using general endings. Add a matching ending to name this type of site.')
@@ -274,6 +277,7 @@ byId('apply').addEventListener('click', () => {
 })
 
 site.addEventListener('change', render)
+rootSource.addEventListener('change', render)
 key.addEventListener('input', render)
 seed.addEventListener('input', render)
 byId('site-form').addEventListener('submit', (event) => event.preventDefault())

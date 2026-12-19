@@ -44,12 +44,11 @@
       </section>
       <section id="sound-panel" role="tabpanel" aria-labelledby="sound-tab" hidden>
         <div class="fields">
-          <label>Onsets (C)<input name="onset" maxlength="8000"></label>
+          <label>Consonants (C)<input name="onset" maxlength="8000"></label>
           <label>Vowels (V)<input name="vowel" maxlength="8000"></label>
           <label>Codas (N)<input name="coda" maxlength="8000"></label>
-          <label>Syllable patterns<input name="patterns" maxlength="8000"></label>
         </div>
-        <small>Separate groups with spaces. In <code>CVN</code>, N is a final consonant. The lineage hint loads starter sound patterns.</small>
+        <label class="block">Sound patterns<textarea name="patterns" rows="2" maxlength="8000" spellcheck="false"></textarea><small>Separate patterns with spaces or commas. Each letter draws from its sound list: C for consonants, V for vowels, N for codas. Try <code>VC</code>, <code>CCVC</code>, or <code>CVCV</code>.</small></label>
         <label class="block">Spelling rules<textarea name="spelling" rows="2" maxlength="8000" spellcheck="false" placeholder="sh = š"></textarea><small>One literal replacement per line, applied in order to the whole name.</small></label>
         <label class="block">Join root and ending<select name="separator"><option value="">Together</option><option value="-">With a hyphen</option><option value=" ">With a space</option></select></label>
       </section>
@@ -61,6 +60,7 @@
           <label>Position hint<select id="site" name="site"></select></label>
           <label>Site ID <span class="optional">optional</span><input id="key" maxlength="100" placeholder="e.g. West Reach or 32, 14"></label>
         </div>
+        <label class="block">Root source<select id="root-source"><option value="mix">Mix lexicon and invented roots</option><option value="sounds">Invent from sounds</option><option value="lexicon">Root lexicon only</option></select></label>
         <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button id="batch" type="button">New batch ↻</button></div>
       </form>
       <p id="notice" role="status"></p>

@@ -100,9 +100,10 @@ export function readPack(input) {
   if (pools.some((pool) => !pool.length || pool.some((token) => !letters.test(token)))) {
     throw new Error('Enter letter groups for onsets, vowels, and codas.')
   }
-  if (!tokens(patterns).length || tokens(patterns).some((pattern) => !/^(?:CVN?){1,4}$/u.test(pattern))) {
-    throw new Error('Use patterns such as CV, CVN, or CVCV. N is a coda.')
-  }
+  const templates = tokens(patterns)
+  if (!templates.length) throw new Error('Enter a sound pattern, such as CV, VC, or CCVC.')
+  const invalidPattern = templates.find((pattern) => !/^[CVN]+$/u.test(pattern))
+  if (invalidPattern) throw new Error(`Pattern “${invalidPattern}” can use only C, V, and N.`)
   for (const line of lines(roots)) {
     const [form, meaning, extra] = line.split('=').map((part) => part.trim())
     if (!letters.test(form) || (meaning !== undefined && !meaning) || extra !== undefined) {
@@ -139,7 +140,7 @@ function randomFor(key) {
   }
 }
 
-export function generateNames(input, { site = 'any', key = '', seed = '1', count = 12, taken = [] } = {}) {
+export function generateNames(input, { site = 'any', key = '', seed = '1', count = 12, taken = [], rootSource = 'mix' } = {}) {
   const pack = readPack(input)
   if (!Object.hasOwn(sites, site)) throw new Error('Choose a supported site type.')
   const endings = lines(pack.endings).flatMap((line) => {
@@ -152,6 +153,7 @@ export function generateNames(input, { site = 'any', key = '', seed = '1', count
   if (!available.length) throw new Error('Add an ending for this site or an any ending for general use.')
 
   const roots = lines(pack.roots).map((line) => line.split('=').map((part) => part.trim()))
+  if (rootSource === 'lexicon' && !roots.length) throw new Error('Add a root to use the root lexicon.')
   const rules = lines(pack.spelling).map((line) => line.split('=').map((part) => part.trim()))
   const inventory = { C: tokens(pack.onset), V: tokens(pack.vowel), N: tokens(pack.coda) }
   const patterns = tokens(pack.patterns)
@@ -162,7 +164,8 @@ export function generateNames(input, { site = 'any', key = '', seed = '1', count
   const spell = (form) => rules.reduce((word, [from, to]) => word.replaceAll(from, () => to), form)
 
   for (let attempt = 0; attempt < count * 36 && names.length < count; attempt += 1) {
-    const [root, specific] = roots.length && random() < 0.72
+    const useLexicon = rootSource === 'lexicon' || (rootSource === 'mix' && roots.length && random() < 0.72)
+    const [root, specific] = useLexicon
       ? pick(roots)
       : [[...pick(patterns)].map((sound) => pick(inventory[sound])).join('')]
     const [, suffix, generic] = pick(available)
