@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Maker · Mapcouch</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="top"><div class="top-inner"><a class="brand" href="./">◇ <span>Mapcouch</span> <span class="brand-divider">/</span> Name Maker</a><div class="file-actions"><button id="import" type="button">Import pack</button><button id="export" type="button">Export pack ↓</button><input id="file" type="file" accept=".json,application/json" hidden></div></div></header>
+<main>
+  <div class="intro">
+    <h1>Name Maker</h1>
+    <p>Build a naming language for your world. Give places shared roots, a spelling, and endings that fit the land.</p>
+  </div>
+  <div class="workspace">
+    <form class="panel editor" id="editor">
+      <h2>Language pack</h2>
+      <div class="fields">
+        <label>Language name<input name="title" maxlength="80" required></label>
+        <label>Lineage hint<select name="lineage"></select></label>
+      </div>
+      <label class="block">Place endings
+        <textarea name="endings" rows="6" maxlength="8000" spellcheck="false" required aria-describedby="ending-help"></textarea>
+        <small id="ending-help">One per line: site · ending · meaning, separated by |. Use <code>any</code> for a general ending.</small>
+      </label>
+      <details class="site-keys"><summary>Supported site keys</summary><p id="keys"></p></details>
+      <label class="block">Root lexicon
+        <textarea name="roots" rows="4" maxlength="8000" spellcheck="false" aria-describedby="root-help"></textarea>
+        <small id="root-help">One per line, such as <code>vel = alder</code>. New roots also come from the sound patterns.</small>
+      </label>
+      <details class="sounds">
+        <summary>Sounds &amp; spelling</summary>
+        <div class="fields">
+          <label>Onsets (C)<input name="onset" maxlength="8000"></label>
+          <label>Vowels (V)<input name="vowel" maxlength="8000"></label>
+          <label>Codas (N)<input name="coda" maxlength="8000"></label>
+          <label>Syllable patterns<input name="patterns" maxlength="8000"></label>
+        </div>
+        <small>Separate groups with spaces. In <code>CVN</code>, N is a final consonant. The lineage hint loads starter sound patterns.</small>
+        <label class="block">Spelling rules<textarea name="spelling" rows="2" maxlength="8000" spellcheck="false" placeholder="sh = š"></textarea><small>One literal replacement per line, applied in order to the whole name.</small></label>
+        <label class="block">Join root and ending<select name="separator"><option value="">Together</option><option value="-">With a hyphen</option><option value=" ">With a space</option></select></label>
+      </details>
+      <div class="footer"><button class="primary" type="submit">Apply pack</button><span id="saved" role="status"></span></div>
+    </form>
+    <section class="panel workbench" aria-labelledby="generate-title">
+      <div class="results-head"><div><h2 id="generate-title">Place names</h2><p id="language-caption"></p></div><button type="button" id="copy">Copy names</button></div>
+      <form id="site-form" class="site">
+        <div class="fields">
+          <label>Position hint<select id="site" name="site"></select></label>
+          <label>Site ID <span class="optional">optional</span><input id="key" maxlength="100" placeholder="e.g. West Reach or 32, 14"></label>
+        </div>
+        <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button type="submit">New batch ↻</button></div>
+      </form>
+      <p id="notice" role="status"></p>
+      <ol id="results" aria-label="Generated place names"></ol>
+    </section>
+  </div>
+  <footer class="reference"><a href="https://arti.voltcouch.com/s/mapcouch-place-name-guide-preview?v=full">Place-name guide ↗</a><a href="https://arti.voltcouch.com/s/blog-preview-names-that-fit-the-land?v=full">Names that fit the land ↗</a></footer>
+</main>
+</body>
+</html>
