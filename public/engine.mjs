@@ -76,9 +76,57 @@ export const starter = {
   separator: '',
 }
 
-const tokens = (value) => [...new Set(value.trim().split(/[\s,]+/u).filter(Boolean))]
 const lines = (value) => value.split('\n').map((line) => line.trim()).filter(Boolean)
 const letters = /^(?=.*\p{L})[\p{L}\p{M}’'-]+$/u
+
+function weightedOptions(text, label, validForm) {
+  const entries = new Map()
+  for (const token of text.split(/[\s,]+/u).filter(Boolean)) {
+    const [form, weight, extra] = token.split(':')
+    if (!validForm.test(form)) {
+      const format = label === 'Sound patterns' ? 'use C, V, and N' : 'use letters for each sound'
+      throw new Error(`${label}: “${form || token}” should ${format}.`)
+    }
+    if (weight !== undefined && (extra !== undefined || !/^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/u.test(weight) || !Number.isFinite(Number(weight)) || Number(weight) <= 0)) {
+      throw new Error(`${label}: give “${form}” a positive weight, such as ${form}:3.`)
+    }
+    entries.set(form, weight === undefined ? null : Number(weight))
+  }
+  if (!entries.size) throw new Error(`Add at least one entry to ${label.toLowerCase()}.`)
+  const explicit = [...entries.values()].some((weight) => weight !== null)
+  const weights = [...entries].map(([form, weight], index) => ({
+    form, weight: explicit ? weight ?? 1 : 1 / Math.sqrt(index + 1),
+  }))
+  const largest = weights.reduce((max, entry) => Math.max(max, entry.weight), 0)
+  return weights.map((entry) => ({ ...entry, weight: entry.weight / largest }))
+}
+
+function soundOptions({ onset, vowel, coda, patterns }) {
+  return {
+    inventory: {
+      C: weightedOptions(onset, 'Consonants', letters),
+      V: weightedOptions(vowel, 'Vowels', letters),
+      N: weightedOptions(coda, 'Codas', letters),
+    },
+    patterns: weightedOptions(patterns, 'Sound patterns', /^[CVN]+$/u),
+  }
+}
+
+function weightedPicker(entries) {
+  let total = 0
+  const cumulative = entries.map(({ weight }) => (total += weight))
+  return (random) => {
+    const point = random() * total
+    let low = 0
+    let high = cumulative.length - 1
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      if (point < cumulative[mid]) high = mid
+      else low = mid + 1
+    }
+    return low
+  }
+}
 
 export const endingForms = (value) => [...new Set(value.split(',').map((form) => form.trim()))]
 
@@ -95,15 +143,8 @@ export function readPack(input) {
   if (!Object.hasOwn(lineages, pack.lineage) || !['', '-', ' '].includes(pack.separator)) {
     throw new Error('Choose a supported lineage and joining style.')
   }
-  const { onset, vowel, coda, patterns, roots, endings, spelling } = pack
-  const pools = [onset, vowel, coda].map(tokens)
-  if (pools.some((pool) => !pool.length || pool.some((token) => !letters.test(token)))) {
-    throw new Error('Enter letter groups for onsets, vowels, and codas.')
-  }
-  const templates = tokens(patterns)
-  if (!templates.length) throw new Error('Enter a sound pattern, such as CV, VC, or CCVC.')
-  const invalidPattern = templates.find((pattern) => !/^[CVN]+$/u.test(pattern))
-  if (invalidPattern) throw new Error(`Pattern “${invalidPattern}” can use only C, V, and N.`)
+  soundOptions(pack)
+  const { roots, endings, spelling } = pack
   for (const line of lines(roots)) {
     const [form, meaning, extra] = line.split('=').map((part) => part.trim())
     if (!letters.test(form) || (meaning !== undefined && !meaning) || extra !== undefined) {
@@ -155,12 +196,15 @@ export function generateNames(input, { site = 'any', key = '', seed = '1', count
   const roots = lines(pack.roots).map((line) => line.split('=').map((part) => part.trim()))
   if (rootSource === 'lexicon' && !roots.length) throw new Error('Add a root to use the root lexicon.')
   const rules = lines(pack.spelling).map((line) => line.split('=').map((part) => part.trim()))
-  const inventory = { C: tokens(pack.onset), V: tokens(pack.vowel), N: tokens(pack.coda) }
-  const patterns = tokens(pack.patterns)
+  const { inventory, patterns } = soundOptions(pack)
+  const templateIndex = weightedPicker(patterns)
+  const soundIndex = Object.fromEntries(Object.entries(inventory)
+    .map(([slot, entries]) => [slot, weightedPicker(entries)]))
   const random = randomFor(JSON.stringify([site, key, seed]))
   const pick = (items) => items[Math.floor(random() * items.length)]
   const cyclePatterns = rootSource === 'sounds' || rootSource === 'wild'
-  let nextPattern = cyclePatterns ? Math.floor(random() * patterns.length) : 0
+  const untriedPatterns = cyclePatterns ? [...patterns] : []
+  let nextPattern
   let repeatedNameAttempts = 0
   const seen = new Set(taken.map((name) => name.normalize('NFC').toLowerCase()))
   const names = []
@@ -176,9 +220,19 @@ export function generateNames(input, { site = 'any', key = '', seed = '1', count
       root = entry[0]
       specific = entry[1]
     } else {
-      pattern = cyclePatterns ? patterns[nextPattern] : pick(patterns)
-      if (rootSource === 'wild') pattern += pick(patterns)
-      root = [...pattern].map((sound) => pick(inventory[sound])).join('')
+      if (!nextPattern) {
+        const featureNewPattern = untriedPatterns.length > 0
+        if (featureNewPattern) {
+          const index = weightedPicker(untriedPatterns)(random)
+          nextPattern = untriedPatterns.splice(index, 1)[0].form
+        } else {
+          nextPattern = patterns[templateIndex(random)].form
+        }
+      }
+      pattern = nextPattern
+      if (!cyclePatterns) nextPattern = undefined
+      if (rootSource === 'wild') pattern += patterns[templateIndex(random)].form
+      root = [...pattern].map((slot) => inventory[slot][soundIndex[slot](random)].form).join('')
     }
     const [, suffix, generic] = rootsOnly ? [] : pick(available)
     const form = rootsOnly ? root : root + pack.separator + suffix
@@ -189,7 +243,7 @@ export function generateNames(input, { site = 'any', key = '', seed = '1', count
     const repeated = seen.has(identity)
     if (cyclePatterns && repeated) repeatedNameAttempts += 1
     if (cyclePatterns && (!repeated || repeatedNameAttempts >= 8)) {
-      nextPattern = (nextPattern + 1) % patterns.length
+      nextPattern = undefined
       repeatedNameAttempts = 0
     }
     if (repeated) continue

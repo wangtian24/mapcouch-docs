@@ -16,7 +16,7 @@
 body { margin: 0; }
 .top { background: #23372d; color: #f8f7ec; }
 .top-inner, main { max-width: 1260px; margin: auto; padding-inline: clamp(16px, 5vw, 68px); }
-.top-inner, .file-actions, .footer, .batch, .results-head, .reference {
+.top-inner, .file-actions, .batch, .results-head, .reference {
   display: flex; align-items: center; gap: 12px;
 }
 .top-inner { justify-content: space-between; min-height: 62px; padding-block: 8px; flex-wrap: wrap; }
@@ -48,7 +48,7 @@ small, .optional, #saved, #notice, #language-caption, .site-keys, .reference { c
 small { display: block; margin-top: 6px; line-height: 1.45; }
 .site-keys { margin-top: 6px; }
 .site-keys p { margin-top: 6px; overflow-wrap: anywhere; }
-.footer { margin-top: 14px; }
+.pack-status:not(:empty) { margin-top: 10px; }
 #saved { overflow-wrap: anywhere; }
 .results-head { justify-content: space-between; }
 #language-caption { margin-top: 5px; }
@@ -112,3 +112,16 @@ small { display: block; margin-top: 6px; line-height: 1.45; }
 #sound-panel .fields { margin-top: 0; }
 
 .pack-help { margin-top: 8px; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+
+#spec-dialog {
+  width: min(640px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+}
+#spec-dialog::backdrop { background: #202d2780; }
+#spec-json { margin-top: 14px; }
+.spec-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#spec-status { color: var(--muted); font-size: .77rem; }

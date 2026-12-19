@@ -10,7 +10,7 @@ const batchSize = byId('count')
 const rootSource = byId('root-source')
 const rootSourceHelp = {
   mix: 'The mix favors roots from the lexicon.',
-  sounds: 'Cycles through your sound patterns before repeating them.',
+  sounds: 'Tries each pattern once before repeating. Weights guide the order and later picks.',
   wild: 'Combines two of your patterns for longer, less predictable roots.',
   lexicon: 'Uses only the roots you entered.',
 }
@@ -46,7 +46,7 @@ for (const [index, tab] of tabs.entries()) {
   })
 }
 let pack = starter
-let previewPack = pack
+let packError = ''
 let names = []
 
 for (const [value, { label }] of Object.entries(lineages)) {
@@ -61,15 +61,14 @@ for (const [value, label] of Object.entries(sites)) {
 }
 const endings = byId('endings')
 const roots = byId('roots')
-function flagDraft() {
+function updatePack() {
   try {
-    previewPack = readPack(editorPack())
-    saved.textContent = 'Previewing edits. Apply to keep them.'
+    savePack(editorPack())
   } catch (error) {
-    previewPack = pack
-    saved.textContent = `Showing applied pack. ${error.message}`
+    packError = error.message
+    saved.textContent = packError
+    render()
   }
-  render()
 }
 let draftMeaningLanguage = pack.meaningLanguage
 
@@ -109,7 +108,7 @@ editor.elements.meaningLanguage.addEventListener('change', ({ target }) => {
     labelSites(select, next, true)
   }
   draftMeaningLanguage = next
-  flagDraft()
+  updatePack()
 })
 
 function addEnding(tag = 'any', form = '', meaning = '') {
@@ -162,7 +161,7 @@ function removeButton(row, type, addId) {
     row.remove()
     const target = next?.querySelector('input, select') ?? byId(addId)
     target.focus()
-    flagDraft()
+    updatePack()
   })
   return remove
 }
@@ -179,12 +178,12 @@ function addRoot(form = '', meaning = '') {
 
 byId('add-root').addEventListener('click', () => {
   addRoot().focus()
-  flagDraft()
+  updatePack()
 })
 
 byId('add-ending').addEventListener('click', () => {
   addEnding().focus()
-  flagDraft()
+  updatePack()
 })
 
 function fillEditor() {
@@ -207,13 +206,21 @@ function render() {
   const count = Number(batchSize.value)
   site.disabled = rootsOnly
   byId('generate-title').textContent = rootsOnly ? 'Roots' : 'Place names'
-  labelSites(site, previewPack.meaningLanguage, false)
+  labelSites(site, pack.meaningLanguage, false)
   byId('root-source-help').textContent = rootSourceHelp[rootSource.value]
   results.replaceChildren()
   notice.textContent = ''
-  byId('language-caption').textContent = `${previewPack.title} · ${lineages[previewPack.lineage].label}${previewPack === pack ? '' : ' · Draft'}`
+  byId('language-caption').textContent = `${pack.title} · ${lineages[pack.lineage].label}`
+  byId('batch').disabled = Boolean(packError)
+  byId('export').disabled = Boolean(packError)
+  if (packError) {
+    names = []
+    byId('copy').disabled = true
+    notice.textContent = 'Fix the pack to generate names.'
+    return
+  }
   try {
-    const batch = generateNames(previewPack, {
+    const batch = generateNames(pack, {
       site: rootsOnly ? 'all' : site.value, key: key.value.trim(), seed: seed.value,
       rootSource: rootSource.value, count, rootsOnly,
     })
@@ -248,12 +255,12 @@ function render() {
 
 function savePack(input) {
   pack = readPack(input)
-  previewPack = pack
+  packError = ''
   try {
     localStorage.setItem(storeKey, JSON.stringify(pack))
     saved.textContent = 'Saved in this browser.'
   } catch {
-    saved.textContent = 'Applied. Export to keep this pack.'
+    saved.textContent = 'Edits are active. Open Language spec to keep them after closing.'
   }
   render()
 }
@@ -265,33 +272,20 @@ try {
     saved.textContent = 'Saved in this browser.'
   }
 } catch {
-  saved.textContent = 'Opened the starter pack.'
+  saved.textContent = 'Open Language spec to keep changes after closing.'
 }
-previewPack = pack
 fillEditor()
 render()
 
-editor.addEventListener('input', flagDraft)
+editor.addEventListener('input', updatePack)
 editor.elements.lineage.addEventListener('change', ({ target }) => {
   const { onset, vowel, coda, patterns } = lineages[target.value]
   for (const [field, value] of Object.entries({ onset, vowel, coda, patterns })) {
     editor.elements[field].value = value
   }
-  flagDraft()
+  updatePack()
 })
 editor.addEventListener('submit', (event) => event.preventDefault())
-byId('apply').addEventListener('click', () => {
-  const invalid = editor.querySelector('input:invalid, textarea:invalid')
-  const panel = invalid?.closest('[role="tabpanel"]')
-  if (panel?.hidden) selectTab(byId(panel.getAttribute('aria-labelledby')))
-  if (!editor.reportValidity()) return
-  try {
-    savePack(editorPack())
-  } catch (error) {
-    saved.textContent = error.message
-  }
-})
-
 function editorPack() {
   const endingLines = [...endings.children].map((row) => {
     const tag = row.querySelector('select').value
@@ -321,7 +315,7 @@ byId('site-form').addEventListener('submit', (event) => event.preventDefault())
 byId('batch').addEventListener('click', () => {
   const current = Number(seed.value)
   seed.value = Number.isSafeInteger(current) && current < Number.MAX_SAFE_INTEGER ? String(current + 1) : '1'
-  render()
+  updatePack()
 })
 
 byId('copy').addEventListener('click', async () => {
@@ -339,8 +333,28 @@ byId('copy').addEventListener('click', async () => {
   }
 })
 
+const specDialog = byId('spec-dialog')
+const specJson = byId('spec-json')
+const specStatus = byId('spec-status')
+
 byId('export').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(pack, null, 2) + '\n'], { type: 'application/json' }))
+  specJson.value = JSON.stringify(pack, null, 2) + '\n'
+  specStatus.textContent = ''
+  specDialog.showModal()
+})
+byId('close-spec').addEventListener('click', () => specDialog.close())
+byId('copy-spec').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(specJson.value)
+    specStatus.textContent = 'Copied.'
+  } catch {
+    specJson.focus()
+    specJson.select()
+    specStatus.textContent = 'JSON selected. Press your usual Copy shortcut.'
+  }
+})
+byId('download-spec').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([specJson.value], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
   link.download = `${pack.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'language'}.json`

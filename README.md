@@ -5,8 +5,8 @@ A standalone place-name maker for editable fictional naming languages.
 Serve the static app with `python3 -m http.server 4173 --bind 127.0.0.1 --directory public` and open http://127.0.0.1:4173/.
 
 - Choose a lineage hint to load editable phonotactic defaults, or start with the Original inventory. Changing the hint replaces the draft sound settings.
-- Use the Endings, Roots, and Sounds & spelling tabs to edit a pack. Separate alternative endings in one row with commas to give them the same site and meaning. Language for meanings changes the starter glosses and site labels in English, Simplified Chinese, Spanish or German. Custom glosses can use any language. Valid draft edits preview immediately. **Apply pack** saves one active pack to browser storage. **Export pack** saves the applied version as JSON. **Import pack** applies it and replaces the current draft.
-- Set **Root source** to mix lexicon and invented roots, cycle through the sound patterns, combine two patterns per root in Wild patterns, or use only the lexicon. Each invented root shows the pattern used. Pattern slots C, V and N draw from the consonant, vowel and coda lists. Patterns such as `CCVC`, `VC`, and `CVCV` can coexist.
+- Use the Endings, Roots, and Sounds & spelling tabs to edit a pack. Separate alternative endings in one row with commas to give them the same site and meaning. Language for meanings changes the starter glosses and site labels in English, Simplified Chinese, Spanish or German. Custom glosses can use any language. Valid edits take effect and save to browser storage immediately. Inside Arti, changes are active while the page is open. **Language spec** shows the current JSON and offers copy and download. **Import pack** reloads that file.
+- Set **Root source** to mix lexicon and invented roots, cycle through the sound patterns, combine two patterns per root in Wild patterns, or use only the lexicon. Each invented root shows the pattern used. Pattern slots C, V and N draw from the consonant, vowel and coda lists. Patterns can use any sequence of C, V, and N. Separate options with spaces or commas. By default an option at position n has weight 1/√n. Add a positive weight, such as `ch:3 sh:1` or `CVC:4 VN:1`, to use explicit weights for that list. Unmarked entries in that list then have weight 1. Spelling substitutions still run in line order.
 - Choose the position hint to control the meaning of the suffix. The optional free-text site ID (or coordinates supplied as text) and seed make batches reproducible. Coordinates have no terrain lookup.
 - Unknown endings for a particular site fall back to `any` with a visible status. Generated stems have no assigned root meaning. Literal spelling replacements run in order after joining the root and suffix.
 
@@ -28,4 +28,4 @@ const { names } = generateNames(pack, {
 })
 ```
 
-Mapcouch's contextual naming engine informed the seeded output and site tags. This implementation has its own pack schema and can run without Mapcouch.
+Mapcouch's contextual naming engine informed the seeded output and site tags. This implementation has its own pack schema and can run without Mapcouch. The Mapcouch editor currently selects from bundled packs. Direct import there requires wiring the Name Maker schema and generator into Mapcouch.
