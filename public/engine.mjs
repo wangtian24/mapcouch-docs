@@ -14,7 +14,7 @@ export const meaningLanguages = {
 // English keys identify the built-in meanings and site labels only.
 export const translations = {
   'zh-Hans': {
-    settlement: '聚落', farmstead: '农庄', bay: '海湾', shore: '海岸', headland: '岬角',
+    'Any position': '任意位置', settlement: '聚落', farmstead: '农庄', bay: '海湾', shore: '海岸', headland: '岬角',
     'river mouth': '河口', ford: '浅滩渡口', island: '岛屿', valley: '山谷', pass: '山口',
     harbour: '港湾', woodland: '林地', alder: '桤木', raven: '渡鸦', pale: '浅色', red: '红色',
     sun: '太阳', cold: '寒冷', 'ash tree': '白蜡树', great: '大', green: '绿色', long: '长',
@@ -25,7 +25,7 @@ export const translations = {
     Forest: '森林', Wetland: '湿地', Port: '港口', 'Market town': '集镇', Fort: '堡垒',
   },
   es: {
-    settlement: 'asentamiento', farmstead: 'granja', bay: 'bahía', shore: 'costa', headland: 'cabo',
+    'Any position': 'Cualquier ubicación', settlement: 'asentamiento', farmstead: 'granja', bay: 'bahía', shore: 'costa', headland: 'cabo',
     'river mouth': 'desembocadura', ford: 'vado', island: 'isla', valley: 'valle', pass: 'puerto de montaña',
     harbour: 'puerto', woodland: 'arboleda', alder: 'aliso', raven: 'cuervo', pale: 'pálido', red: 'rojo',
     sun: 'sol', cold: 'frío', 'ash tree': 'fresno', great: 'grande', green: 'verde', long: 'largo',
@@ -37,7 +37,7 @@ export const translations = {
     Forest: 'Bosque', Wetland: 'Humedal', Port: 'Puerto', 'Market town': 'Villa de mercado', Fort: 'Fuerte',
   },
   de: {
-    settlement: 'Siedlung', farmstead: 'Gehöft', bay: 'Bucht', shore: 'Küste', headland: 'Kap',
+    'Any position': 'Beliebige Lage', settlement: 'Siedlung', farmstead: 'Gehöft', bay: 'Bucht', shore: 'Küste', headland: 'Kap',
     'river mouth': 'Flussmündung', ford: 'Furt', island: 'Insel', valley: 'Tal', pass: 'Pass',
     harbour: 'Hafen', woodland: 'Gehölz', alder: 'Erle', raven: 'Rabe', pale: 'blass', red: 'rot',
     sun: 'Sonne', cold: 'kalt', 'ash tree': 'Esche', great: 'groß', green: 'grün', long: 'lang',
@@ -140,17 +140,17 @@ function randomFor(key) {
   }
 }
 
-export function generateNames(input, { site = 'any', key = '', seed = '1', count = 12, taken = [], rootSource = 'mix' } = {}) {
+export function generateNames(input, { site = 'any', key = '', seed = '1', count = 12, taken = [], rootSource = 'mix', rootsOnly = false } = {}) {
   const pack = readPack(input)
-  if (!Object.hasOwn(sites, site)) throw new Error('Choose a supported site type.')
+  if (site !== 'all' && !Object.hasOwn(sites, site)) throw new Error('Choose a supported site type.')
   const endings = lines(pack.endings).flatMap((line) => {
     const [tag, forms, meaning] = line.split('|').map((part) => part.trim())
     return endingForms(forms).map((form) => [tag, form, meaning])
   })
   const matches = endings.filter(([tag]) => tag === site)
   const fallback = endings.filter(([tag]) => tag === 'any')
-  const available = matches.length ? matches : fallback
-  if (!available.length) throw new Error('Add an ending for this site or an any ending for general use.')
+  const available = site === 'all' ? endings : matches.length ? matches : fallback
+  if (!rootsOnly && !available.length) throw new Error('Add an ending for this site or an any ending for general use.')
 
   const roots = lines(pack.roots).map((line) => line.split('=').map((part) => part.trim()))
   if (rootSource === 'lexicon' && !roots.length) throw new Error('Add a root to use the root lexicon.')
@@ -159,23 +159,42 @@ export function generateNames(input, { site = 'any', key = '', seed = '1', count
   const patterns = tokens(pack.patterns)
   const random = randomFor(JSON.stringify([site, key, seed]))
   const pick = (items) => items[Math.floor(random() * items.length)]
+  const cyclePatterns = rootSource === 'sounds' || rootSource === 'wild'
+  let nextPattern = cyclePatterns ? Math.floor(random() * patterns.length) : 0
+  let repeatedNameAttempts = 0
   const seen = new Set(taken.map((name) => name.normalize('NFC').toLowerCase()))
   const names = []
   const spell = (form) => rules.reduce((word, [from, to]) => word.replaceAll(from, () => to), form)
 
   for (let attempt = 0; attempt < count * 36 && names.length < count; attempt += 1) {
     const useLexicon = rootSource === 'lexicon' || (rootSource === 'mix' && roots.length && random() < 0.72)
-    const [root, specific] = useLexicon
-      ? pick(roots)
-      : [[...pick(patterns)].map((sound) => pick(inventory[sound])).join('')]
-    const [, suffix, generic] = pick(available)
-    const combined = spell(root + pack.separator + suffix).normalize('NFC')
+    let pattern
+    let root
+    let specific
+    if (useLexicon) {
+      const entry = pick(roots)
+      root = entry[0]
+      specific = entry[1]
+    } else {
+      pattern = cyclePatterns ? patterns[nextPattern] : pick(patterns)
+      if (rootSource === 'wild') pattern += pick(patterns)
+      root = [...pattern].map((sound) => pick(inventory[sound])).join('')
+    }
+    const [, suffix, generic] = rootsOnly ? [] : pick(available)
+    const form = rootsOnly ? root : root + pack.separator + suffix
+    const combined = spell(form).normalize('NFC')
     const first = [...combined][0]
     const name = first.toUpperCase() + combined.slice(first.length)
     const identity = name.toLowerCase()
-    if (seen.has(identity)) continue
+    const repeated = seen.has(identity)
+    if (cyclePatterns && repeated) repeatedNameAttempts += 1
+    if (cyclePatterns && (!repeated || repeatedNameAttempts >= 8)) {
+      nextPattern = (nextPattern + 1) % patterns.length
+      repeatedNameAttempts = 0
+    }
+    if (repeated) continue
     seen.add(identity)
-    names.push({ name, root, suffix, specific, generic })
+    names.push({ name, root, suffix, specific, generic, ...(pattern && { pattern }) })
   }
-  return { names, usedFallback: site !== 'any' && matches.length === 0 }
+  return { names, usedFallback: !rootsOnly && site !== 'all' && site !== 'any' && matches.length === 0 }
 }

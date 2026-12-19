@@ -17,6 +17,7 @@
   <div class="workspace">
     <form class="panel editor" id="editor">
       <h2>Language pack</h2>
+      <p class="pack-help">Veyric is the starter pack. Edit any field or import your own. Valid edits appear in the results as you type. Apply the pack before exporting it.</p>
       <div class="fields">
         <label>Language name<input name="title" maxlength="80" required></label>
         <label>Lineage hint<select name="lineage"></select></label>
@@ -57,14 +58,16 @@
       <div class="results-head"><div><h2 id="generate-title">Place names</h2><p id="language-caption"></p></div><button type="button" id="copy">Copy names</button></div>
       <form id="site-form" class="site">
         <div class="fields">
-          <label>Position hint<select id="site" name="site"></select></label>
+          <label>Show<select id="output" aria-label="Show"><option value="names">Place names</option><option value="roots">Roots only</option></select></label>
+          <label>Batch size<select id="count" aria-label="Batch size"><option value="12">12</option><option value="30" selected>30</option><option value="60">60</option></select></label>
+          <label>Position hint<select id="site" aria-label="Position hint" name="site"></select></label>
           <label>Site ID <span class="optional">optional</span><input id="key" maxlength="100" placeholder="e.g. West Reach or 32, 14"></label>
         </div>
-        <label class="block">Root source<select id="root-source"><option value="mix">Mix lexicon and invented roots</option><option value="sounds">Invent from sounds</option><option value="lexicon">Root lexicon only</option></select></label>
+        <label class="block">Root source<select id="root-source" aria-label="Root source"><option value="mix">Mix lexicon and invented roots</option><option value="sounds">Invent from sounds</option><option value="wild">Wild patterns</option><option value="lexicon">Root lexicon only</option></select><small id="root-source-help">The mix favors roots from the lexicon.</small></label>
         <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button id="batch" type="button">New batch ↻</button></div>
       </form>
       <p id="notice" role="status"></p>
-      <ol id="results" aria-label="Generated place names"></ol>
+      <ol id="results" aria-label="Generated results"></ol>
     </section>
   </div>
   <footer class="reference"><a href="https://arti.voltcouch.com/s/mapcouch-place-name-guide-preview?v=full">Place-name guide ↗</a><a href="https://arti.voltcouch.com/s/blog-preview-names-that-fit-the-land?v=full">Names that fit the land ↗</a></footer>

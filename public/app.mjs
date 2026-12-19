@@ -5,7 +5,15 @@ const editor = byId('editor')
 const site = byId('site')
 const seed = byId('seed')
 const key = byId('key')
+const output = byId('output')
+const batchSize = byId('count')
 const rootSource = byId('root-source')
+const rootSourceHelp = {
+  mix: 'The mix favors roots from the lexicon.',
+  sounds: 'Cycles through your sound patterns before repeating them.',
+  wild: 'Combines two of your patterns for longer, less predictable roots.',
+  lexicon: 'Uses only the roots you entered.',
+}
 const results = byId('results')
 const notice = byId('notice')
 const saved = byId('saved')
@@ -38,6 +46,7 @@ for (const [index, tab] of tabs.entries()) {
   })
 }
 let pack = starter
+let previewPack = pack
 let names = []
 
 for (const [value, { label }] of Object.entries(lineages)) {
@@ -46,17 +55,28 @@ for (const [value, { label }] of Object.entries(lineages)) {
 for (const [value, label] of Object.entries(meaningLanguages)) {
   editor.elements.meaningLanguage.add(new Option(label, value))
 }
+site.add(new Option('Any position', 'all'))
 for (const [value, label] of Object.entries(sites)) {
   site.add(new Option(label, value))
 }
 const endings = byId('endings')
 const roots = byId('roots')
-const flagDraft = () => { saved.textContent = 'Unapplied changes' }
+function flagDraft() {
+  try {
+    previewPack = readPack(editorPack())
+    saved.textContent = 'Previewing edits. Apply to keep them.'
+  } catch (error) {
+    previewPack = pack
+    saved.textContent = `Showing applied pack. ${error.message}`
+  }
+  render()
+}
 let draftMeaningLanguage = pack.meaningLanguage
 
 function labelSites(select, language, fallback) {
   for (const option of select.options) {
-    const label = option.value === 'any' && fallback ? 'Any settlement' : sites[option.value]
+    const label = option.value === 'all' ? 'Any position'
+      : option.value === 'any' && fallback ? 'Any settlement' : sites[option.value]
     option.textContent = translateMeaning(label, language)
   }
 }
@@ -183,31 +203,39 @@ function fillEditor() {
 }
 
 function render() {
-  labelSites(site, pack.meaningLanguage, false)
+  const rootsOnly = output.value === 'roots'
+  const count = Number(batchSize.value)
+  site.disabled = rootsOnly
+  byId('generate-title').textContent = rootsOnly ? 'Roots' : 'Place names'
+  labelSites(site, previewPack.meaningLanguage, false)
+  byId('root-source-help').textContent = rootSourceHelp[rootSource.value]
   results.replaceChildren()
   notice.textContent = ''
-  byId('language-caption').textContent = `${pack.title} · ${lineages[pack.lineage].label}`
+  byId('language-caption').textContent = `${previewPack.title} · ${lineages[previewPack.lineage].label}${previewPack === pack ? '' : ' · Draft'}`
   try {
-    const batch = generateNames(pack, {
-      site: site.value, key: key.value.trim(), seed: seed.value, rootSource: rootSource.value,
+    const batch = generateNames(previewPack, {
+      site: rootsOnly ? 'all' : site.value, key: key.value.trim(), seed: seed.value,
+      rootSource: rootSource.value, count, rootsOnly,
     })
     names = batch.names
     const messages = []
     if (batch.usedFallback) messages.push('Using general endings. Add a matching ending to name this type of site.')
-    if (names.length < 12) messages.push(`${names.length} distinct names found. Add roots, endings, or sounds for more variety.`)
+    if (names.length < count) messages.push(`${names.length} distinct names found. Add roots, endings, or sounds for more variety.`)
     notice.textContent = messages.join(' ')
-    for (const { name, root, suffix, specific, generic } of names) {
+    for (const { name, root, suffix, specific, generic, pattern } of names) {
       const row = document.createElement('li')
       const main = document.createElement('span')
       main.className = 'place-name'
       main.textContent = name
       const gloss = document.createElement('span')
       gloss.className = 'gloss'
-      gloss.textContent = specific ? `${specific} · ${generic}` : generic
+      gloss.textContent = [specific, generic].filter(Boolean).join(' · ')
       const pieces = document.createElement('span')
       pieces.className = 'pieces'
-      pieces.textContent = `${root} + ${suffix}`
-      row.append(main, gloss, pieces)
+      pieces.textContent = [rootsOnly ? '' : `${root} + ${suffix}`, pattern].filter(Boolean).join(' · ')
+      row.append(main)
+      if (gloss.textContent) row.append(gloss)
+      if (pieces.textContent) row.append(pieces)
       results.append(row)
     }
   } catch (error) {
@@ -215,11 +243,12 @@ function render() {
     notice.textContent = error.message
   }
   byId('copy').disabled = !names.length
-  byId('copy').textContent = 'Copy names'
+  byId('copy').textContent = rootsOnly ? 'Copy roots' : 'Copy names'
 }
 
 function savePack(input) {
   pack = readPack(input)
+  previewPack = pack
   try {
     localStorage.setItem(storeKey, JSON.stringify(pack))
     saved.textContent = 'Saved in this browser.'
@@ -238,6 +267,7 @@ try {
 } catch {
   saved.textContent = 'Opened the starter pack.'
 }
+previewPack = pack
 fillEditor()
 render()
 
@@ -247,6 +277,7 @@ editor.elements.lineage.addEventListener('change', ({ target }) => {
   for (const [field, value] of Object.entries({ onset, vowel, coda, patterns })) {
     editor.elements[field].value = value
   }
+  flagDraft()
 })
 editor.addEventListener('submit', (event) => event.preventDefault())
 byId('apply').addEventListener('click', () => {
@@ -255,28 +286,34 @@ byId('apply').addEventListener('click', () => {
   if (panel?.hidden) selectTab(byId(panel.getAttribute('aria-labelledby')))
   if (!editor.reportValidity()) return
   try {
-    const endingLines = [...endings.children].map((row) => {
-      const tag = row.querySelector('select').value
-      const forms = row.querySelector('textarea').value.replace(/\s*\n\s*/gu, ' ').trim()
-      const meaning = row.querySelector('input').value.trim()
-      return `${tag} | ${forms} | ${meaning}`
-    })
-    const rootLines = [...roots.children].map((row) => {
-      const [root, meaning] = [...row.querySelectorAll('input')].map((input) => input.value.trim())
-      return meaning ? `${root} = ${meaning}` : root
-    })
-    savePack({
-      ...Object.fromEntries(new FormData(editor)),
-      endings: endingLines.join('\n'),
-      roots: rootLines.join('\n'),
-      version: 1,
-    })
+    savePack(editorPack())
   } catch (error) {
     saved.textContent = error.message
   }
 })
 
+function editorPack() {
+  const endingLines = [...endings.children].map((row) => {
+    const tag = row.querySelector('select').value
+    const forms = row.querySelector('textarea').value.replace(/\s*\n\s*/gu, ' ').trim()
+    const meaning = row.querySelector('input').value.trim()
+    return `${tag} | ${forms} | ${meaning}`
+  })
+  const rootLines = [...roots.children].map((row) => {
+    const [root, meaning] = [...row.querySelectorAll('input')].map((input) => input.value.trim())
+    return meaning ? `${root} = ${meaning}` : root
+  })
+  return {
+    ...Object.fromEntries(new FormData(editor)),
+    endings: endingLines.join('\n'),
+    roots: rootLines.join('\n'),
+    version: 1,
+  }
+}
+
 site.addEventListener('change', render)
+output.addEventListener('change', render)
+batchSize.addEventListener('change', render)
 rootSource.addEventListener('change', render)
 key.addEventListener('input', render)
 seed.addEventListener('input', render)

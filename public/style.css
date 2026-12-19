@@ -110,3 +110,5 @@ small { display: block; margin-top: 6px; line-height: 1.45; }
 }
 .editor-tabs [role="tab"]:hover { background: #e5eadf; }
 #sound-panel .fields { margin-top: 0; }
+
+.pack-help { margin-top: 8px; color: var(--muted); font-size: .8rem; line-height: 1.45; }
