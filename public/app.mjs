@@ -79,7 +79,8 @@ editor.elements.meaningLanguage.addEventListener('change', ({ target }) => {
   }
   for (const row of endings.children) {
     const select = row.querySelector('select')
-    const [ending, meaning] = row.querySelectorAll('input')
+    const ending = row.querySelector('textarea')
+    const meaning = row.querySelector('input')
     const original = endingForms(ending.value)
       .map((form) => starterEndings.get(`${select.value}|${form}`))
       .find((gloss) => gloss && meaning.value === translateMeaning(gloss, draftMeaningLanguage))
@@ -94,15 +95,28 @@ function addEnding(tag = 'any', form = '', meaning = '') {
   const row = document.createElement('div')
   row.className = 'ending-row'
   const useAt = document.createElement('select')
-  useAt.setAttribute('aria-label', 'Use ending at')
+  useAt.setAttribute('aria-label', 'Use at')
   for (const [value, label] of Object.entries(sites)) {
     useAt.add(new Option(label, value))
   }
   labelSites(useAt, draftMeaningLanguage, true)
   useAt.value = tag
-  const suffix = mappingInput('Endings', form, 'e.g. en, er', true)
+  const suffix = document.createElement('textarea')
+  suffix.setAttribute('aria-label', 'Endings')
+  suffix.rows = 1
+  suffix.required = true
+  suffix.spellcheck = false
+  suffix.placeholder = 'e.g. en, er'
+  suffix.value = form
   const gloss = mappingInput('Meaning', meaning, 'e.g. bay', true)
-  row.append(useAt, suffix, gloss, removeButton(row, 'ending', 'add-ending'))
+  function field(name, control) {
+    const label = document.createElement('label')
+    label.append(name, control)
+    return label
+  }
+  const suffixField = field('Endings', suffix)
+  suffixField.className = 'ending-list'
+  row.append(field('Use at', useAt), field('Meaning', gloss), removeButton(row, 'ending', 'add-ending'), suffixField)
   endings.append(row)
   return useAt
 }
@@ -233,14 +247,17 @@ editor.elements.lineage.addEventListener('change', ({ target }) => {
 })
 editor.addEventListener('submit', (event) => event.preventDefault())
 byId('apply').addEventListener('click', () => {
-  const invalid = editor.querySelector('input:invalid')
+  const invalid = editor.querySelector('input:invalid, textarea:invalid')
   const panel = invalid?.closest('[role="tabpanel"]')
   if (panel?.hidden) selectTab(byId(panel.getAttribute('aria-labelledby')))
   if (!editor.reportValidity()) return
   try {
-    const endingLines = [...endings.children].map((row) =>
-      [...row.querySelectorAll('select, input')].map((input) => input.value.trim()).join(' | '),
-    )
+    const endingLines = [...endings.children].map((row) => {
+      const tag = row.querySelector('select').value
+      const forms = row.querySelector('textarea').value.replace(/\s*\n\s*/gu, ' ').trim()
+      const meaning = row.querySelector('input').value.trim()
+      return `${tag} | ${forms} | ${meaning}`
+    })
     const rootLines = [...roots.children].map((row) => {
       const [root, meaning] = [...row.querySelectorAll('input')].map((input) => input.value.trim())
       return meaning ? `${root} = ${meaning}` : root
