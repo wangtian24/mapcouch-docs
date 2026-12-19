@@ -89,8 +89,9 @@ editor.elements.lineage.addEventListener('change', ({ target }) => {
     editor.elements[field].value = value
   }
 })
-editor.addEventListener('submit', (event) => {
-  event.preventDefault()
+editor.addEventListener('submit', (event) => event.preventDefault())
+byId('apply').addEventListener('click', () => {
+  if (!editor.reportValidity()) return
   try {
     savePack({ ...Object.fromEntries(new FormData(editor)), version: 1 })
   } catch (error) {
@@ -101,8 +102,8 @@ editor.addEventListener('submit', (event) => {
 site.addEventListener('change', render)
 key.addEventListener('input', render)
 seed.addEventListener('input', render)
-byId('site-form').addEventListener('submit', (event) => {
-  event.preventDefault()
+byId('site-form').addEventListener('submit', (event) => event.preventDefault())
+byId('batch').addEventListener('click', () => {
   const current = Number(seed.value)
   seed.value = Number.isSafeInteger(current) && current < Number.MAX_SAFE_INTEGER ? String(current + 1) : '1'
   render()

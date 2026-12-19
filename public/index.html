@@ -42,7 +42,7 @@
         <label class="block">Spelling rules<textarea name="spelling" rows="2" maxlength="8000" spellcheck="false" placeholder="sh = š"></textarea><small>One literal replacement per line, applied in order to the whole name.</small></label>
         <label class="block">Join root and ending<select name="separator"><option value="">Together</option><option value="-">With a hyphen</option><option value=" ">With a space</option></select></label>
       </details>
-      <div class="footer"><button class="primary" type="submit">Apply pack</button><span id="saved" role="status"></span></div>
+      <div class="footer"><button class="primary" id="apply" type="button">Apply pack</button><span id="saved" role="status"></span></div>
     </form>
     <section class="panel workbench" aria-labelledby="generate-title">
       <div class="results-head"><div><h2 id="generate-title">Place names</h2><p id="language-caption"></p></div><button type="button" id="copy">Copy names</button></div>
@@ -51,7 +51,7 @@
           <label>Position hint<select id="site" name="site"></select></label>
           <label>Site ID <span class="optional">optional</span><input id="key" maxlength="100" placeholder="e.g. West Reach or 32, 14"></label>
         </div>
-        <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button type="submit">New batch ↻</button></div>
+        <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button id="batch" type="button">New batch ↻</button></div>
       </form>
       <p id="notice" role="status"></p>
       <ol id="results" aria-label="Generated place names"></ol>
