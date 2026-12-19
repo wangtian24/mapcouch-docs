@@ -54,27 +54,78 @@ export function translateMeaning(text, language) {
   return Object.hasOwn(translations[language] ?? {}, text) ? translations[language][text] : text
 }
 
-export const lineages = {
-  original: { label: 'Original', onset: 'b d f k l m n r s t v', vowel: 'a e i o u', coda: 'l n r s', patterns: 'CV CVN CVCV' },
-  norse: { label: 'Norwegian-inspired', onset: 'br d f h k l r sk st v', vowel: 'a ei i o u ø', coda: 'ld lm n nd r rn', patterns: 'CVN CVCV' },
-  italian: { label: 'Italian-inspired', onset: 'b c d fl l m n p r s t v', vowel: 'a e i o u', coda: 'l n r s', patterns: 'CVCV CVCVCV' },
-  japanese: { label: 'Japanese-inspired', onset: 'h k m n r s t y w', vowel: 'a e i o u', coda: 'n', patterns: 'CV CVCV CVCVN' },
+const endingSites = {
+  settlement: 'any', farmstead: 'any', bay: 'bay', shore: 'coast',
+  headland: 'headland', 'river mouth': 'mouth', ford: 'crossing',
+  island: 'island', valley: 'valley', pass: 'pass', harbour: 'port', woodland: 'forest',
 }
 
-export const starter = {
-  version: 1,
-  title: 'Veyric',
-  lineage: 'norse',
-  meaningLanguage: 'en',
-  onset: lineages.norse.onset,
-  vowel: lineages.norse.vowel,
-  coda: lineages.norse.coda,
-  patterns: lineages.norse.patterns,
-  roots: 'vel = alder\nrav = raven\nhal = pale\nbrin = red\nsol = sun\nkel = cold\nask = ash tree\nstor = great\neir = green\ndal = long\nvind = wind\nlun = sheltered',
-  endings: 'any | en | settlement\nany | dren | farmstead\nbay | vei | bay\ncoast | strand | shore\nheadland | nesh | headland\nmouth | osk | river mouth\ncrossing | thal | ford\nisland | øren | island\nvalley | avel | valley\npass | skar | pass\nport | hamn | harbour\nforest | holt | woodland',
-  spelling: '',
-  separator: '',
+export const lineages = {
+  original: {
+    label: 'Original',
+    onset: 'b d f k l m n r s t v', vowel: 'a e i o u', coda: 'l n r s', patterns: 'CV CVN CVCV',
+    roots: {
+      alder: 'tav', raven: 'sorek', pale: 'ilea', red: 'vaz', sun: 'orun', cold: 'fer',
+      'ash tree': 'nel', great: 'umra', green: 'dovin', long: 'salan', wind: 'avik', sheltered: 'mel',
+    },
+    endings: {
+      settlement: 'ari, um', farmstead: 'ovar', bay: 'esh', shore: 'asir', headland: 'edi',
+      'river mouth': 'osi', ford: 'etur', island: 'ilen', valley: 'ura', pass: 'ekar', harbour: 'olar', woodland: 'idar',
+    },
+    spelling: '',
+  },
+  norse: {
+    label: 'Norwegian-inspired',
+    onset: 'br d f h k l r sk st v', vowel: 'a ei i o u ø', coda: 'ld lm n nd r rn', patterns: 'CVN CVCV',
+    roots: {
+      alder: 'vel', raven: 'rav', pale: 'hal', red: 'brin', sun: 'sol', cold: 'kel',
+      'ash tree': 'ask', great: 'stor', green: 'eir', long: 'dal', wind: 'vind', sheltered: 'lun',
+    },
+    endings: {
+      settlement: 'en', farmstead: 'dren', bay: 'vei', shore: 'strand', headland: 'nesh',
+      'river mouth': 'osk', ford: 'thal', island: 'øren', valley: 'avel', pass: 'skar', harbour: 'hamn', woodland: 'holt',
+    },
+    spelling: '',
+  },
+  italian: {
+    label: 'Italian-inspired',
+    onset: 'l r m n b p f d t v c fl', vowel: 'a o e i u', coda: 'l n r s', patterns: 'CVCV CVCVCV VCV CVN',
+    roots: {
+      alder: 'onel', raven: 'corv', pale: 'chiar', red: 'ross', sun: 'sol', cold: 'gel',
+      'ash tree': 'frassin', great: 'magn', green: 'verd', long: 'lung', wind: 'vent', sheltered: 'ripar',
+    },
+    endings: {
+      settlement: 'ano, ella', farmstead: 'eria', bay: 'alba', shore: 'ara', headland: 'acapo',
+      'river mouth': 'adelo', ford: 'ado', island: 'iola', valley: 'avella', pass: 'arco', harbour: 'orto', woodland: 'esca',
+    },
+    spelling: 'ce = che\nci = chi',
+  },
+  japanese: {
+    label: 'Japanese-inspired',
+    onset: 'k m n r s t h y w sh ts', vowel: 'a o i e u', coda: 'n', patterns: 'CV CVCV CVCVCV CVCVN VCV',
+    roots: {
+      alder: 'hane', raven: 'kara', pale: 'shiro', red: 'aka', sun: 'hino', cold: 'hiya',
+      'ash tree': 'tono', great: 'oo', green: 'ao', long: 'naga', wind: 'kaze', sheltered: 'kage',
+    },
+    endings: {
+      settlement: 'sato, mura', farmstead: 'hara', bay: 'ura', shore: 'hama', headland: 'saki',
+      'river mouth': 'kuchi', ford: 'wata', island: 'shima', valley: 'tani', pass: 'toge', harbour: 'minato', woodland: 'mori',
+    },
+    spelling: 'si = shi\nti = chi\ntu = tsu\nhu = fu',
+  },
 }
+
+export function lineagePack(lineage, title = 'Veyric', meaningLanguage = 'en') {
+  const { onset, vowel, coda, patterns, roots, endings, spelling } = lineages[lineage]
+  const meaning = (gloss) => translateMeaning(gloss, meaningLanguage)
+  return {
+    version: 1, title, lineage, meaningLanguage, onset, vowel, coda, patterns, spelling, separator: '',
+    roots: Object.entries(roots).map(([gloss, form]) => `${form} = ${meaning(gloss)}`).join('\n'),
+    endings: Object.entries(endings).map(([gloss, forms]) => `${endingSites[gloss]} | ${forms} | ${meaning(gloss)}`).join('\n'),
+  }
+}
+
+export const starter = lineagePack('norse')
 
 const lines = (value) => value.split('\n').map((line) => line.trim()).filter(Boolean)
 const letters = /^(?=.*\p{L})[\p{L}\p{M}’'-]+$/u

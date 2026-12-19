@@ -1,4 +1,4 @@
-import { endingForms, generateNames, lineages, meaningLanguages, readPack, sites, starter, translateMeaning } from './engine.mjs'
+import { endingForms, generateNames, lineagePack, lineages, meaningLanguages, readPack, sites, starter, translateMeaning } from './engine.mjs'
 
 const byId = (id) => document.getElementById(id)
 const editor = byId('editor')
@@ -80,14 +80,14 @@ function labelSites(select, language, fallback) {
   }
 }
 
-const starterRoots = new Map(starter.roots.split('\n').map((row) => row.split(' = ')))
-const starterEndings = new Map(starter.endings.split('\n').map((row) => {
-  const [tag, ending, meaning] = row.split(' | ')
-  return [`${tag}|${ending}`, meaning]
-}))
-
 editor.elements.meaningLanguage.addEventListener('change', ({ target }) => {
   const next = target.value
+  const preset = lineages[editor.elements.lineage.value]
+  const starterRoots = new Map(Object.entries(preset.roots).map(([meaning, form]) => [form, meaning]))
+  const starterEndings = new Map(lineagePack(editor.elements.lineage.value).endings.split('\n').flatMap((row) => {
+    const [tag, forms, meaning] = row.split(' | ')
+    return endingForms(forms).map((form) => [`${tag}|${form}`, meaning])
+  }))
   function translateStarter(input, original) {
     if (original && input.value === translateMeaning(original, draftMeaningLanguage)) {
       input.value = translateMeaning(original, next)
@@ -186,17 +186,17 @@ byId('add-ending').addEventListener('click', () => {
   updatePack()
 })
 
-function fillEditor() {
-  draftMeaningLanguage = pack.meaningLanguage
-  for (const field of Object.keys(pack).filter((field) => field !== 'version' && field !== 'endings' && field !== 'roots')) {
-    editor.elements[field].value = pack[field]
+function fillEditor(input = pack) {
+  draftMeaningLanguage = input.meaningLanguage
+  for (const field of Object.keys(input).filter((field) => field !== 'version' && field !== 'endings' && field !== 'roots')) {
+    editor.elements[field].value = input[field]
   }
   endings.replaceChildren()
-  for (const line of pack.endings.split('\n').filter((line) => line.trim())) {
+  for (const line of input.endings.split('\n').filter((line) => line.trim())) {
     addEnding(...line.split('|').map((part) => part.trim()))
   }
   roots.replaceChildren()
-  for (const line of pack.roots.split('\n').filter((line) => line.trim())) {
+  for (const line of input.roots.split('\n').filter((line) => line.trim())) {
     addRoot(...line.split('=').map((part) => part.trim()))
   }
 }
@@ -277,12 +277,12 @@ try {
 fillEditor()
 render()
 
-editor.addEventListener('input', updatePack)
+editor.addEventListener('input', ({ target }) => {
+  if (target !== editor.elements.lineage && target !== editor.elements.meaningLanguage) updatePack()
+})
 editor.elements.lineage.addEventListener('change', ({ target }) => {
-  const { onset, vowel, coda, patterns } = lineages[target.value]
-  for (const [field, value] of Object.entries({ onset, vowel, coda, patterns })) {
-    editor.elements[field].value = value
-  }
+  const { title, meaningLanguage } = editor.elements
+  fillEditor(lineagePack(target.value, title.value, meaningLanguage.value))
   updatePack()
 })
 editor.addEventListener('submit', (event) => event.preventDefault())

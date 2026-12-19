@@ -17,11 +17,12 @@
   <div class="workspace">
     <form class="panel editor" id="editor">
       <h2>Language pack</h2>
-      <p class="pack-help">Start with Veyric or import a pack. Edit any field to update the results. New batch draws again from your current settings.</p>
+      <p class="pack-help">Name your language and choose a lineage. Then edit its roots, endings, and sound rules below. The results update as you edit.</p>
       <div class="fields">
         <label>Language name<input name="title" maxlength="80" required></label>
-        <label>Lineage hint<select name="lineage"></select></label>
+        <label>Lineage hint<select name="lineage" aria-describedby="lineage-help"></select></label>
       </div>
+      <small id="lineage-help">Changing lineage loads new roots, endings, sounds, and spelling. Your language name and language for meanings carry over.</small>
       <label class="block">Language for meanings<select name="meaningLanguage"></select>
         <small>Changes the starter glosses and site labels. Custom glosses can be written in any language.</small>
       </label>
@@ -32,7 +33,7 @@
         <button id="sound-tab" type="button" role="tab" aria-selected="false" aria-controls="sound-panel" tabindex="-1">Sounds &amp; spelling</button>
       </div>
       <section id="ending-panel" role="tabpanel" aria-labelledby="ending-tab">
-        <p class="ending-example">Starter example: <strong>vel</strong> “alder” + <strong>vei</strong> “bay” → <strong>Velvei</strong>.</p>
+        <p class="ending-example">A root and an ending make a place name. For a sheltered bay, the generator uses a bay ending from this list.</p>
         <p class="mapping-help">Separate alternatives with commas, such as <strong>en, er</strong>. They share a meaning. “Any settlement” supplies endings for places without a match.</p>
         <div id="endings"></div>
         <button id="add-ending" type="button">Add ending +</button>
