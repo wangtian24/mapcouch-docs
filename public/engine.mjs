@@ -80,6 +80,8 @@ const tokens = (value) => [...new Set(value.trim().split(/[\s,]+/u).filter(Boole
 const lines = (value) => value.split('\n').map((line) => line.trim()).filter(Boolean)
 const letters = /^(?=.*\p{L})[\p{L}\p{M}’'-]+$/u
 
+export const endingForms = (value) => [...new Set(value.split(',').map((form) => form.trim()))]
+
 export function readPack(input) {
   if (input?.version !== 1) throw new Error('Choose a version 1 language pack.')
   const pack = { version: 1 }
@@ -109,8 +111,8 @@ export function readPack(input) {
   }
   for (const line of lines(endings)) {
     const [site, form, meaning, extra] = line.split('|').map((part) => part.trim())
-    if (!Object.hasOwn(sites, site) || !letters.test(form ?? '') || !meaning || extra !== undefined) {
-      throw new Error('Choose a site and enter an ending and its meaning. Use letters for the ending and leave vertical bars out of the meaning.')
+    if (!Object.hasOwn(sites, site) || !endingForms(form ?? '').every((ending) => letters.test(ending)) || !meaning || extra !== undefined) {
+      throw new Error('Choose a site and enter one or more endings and their shared meaning. Separate endings with commas, and leave vertical bars out of the meaning.')
     }
   }
   if (!lines(endings).length) throw new Error('Add at least one ending.')
@@ -140,7 +142,10 @@ function randomFor(key) {
 export function generateNames(input, { site = 'any', key = '', seed = '1', count = 12, taken = [] } = {}) {
   const pack = readPack(input)
   if (!Object.hasOwn(sites, site)) throw new Error('Choose a supported site type.')
-  const endings = lines(pack.endings).map((line) => line.split('|').map((part) => part.trim()))
+  const endings = lines(pack.endings).flatMap((line) => {
+    const [tag, forms, meaning] = line.split('|').map((part) => part.trim())
+    return endingForms(forms).map((form) => [tag, form, meaning])
+  })
   const matches = endings.filter(([tag]) => tag === site)
   const fallback = endings.filter(([tag]) => tag === 'any')
   const available = matches.length ? matches : fallback

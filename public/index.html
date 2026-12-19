@@ -24,23 +24,26 @@
       <label class="block">Language for meanings<select name="meaningLanguage"></select>
         <small>Changes the starter glosses and site labels. Custom glosses can be written in any language.</small>
       </label>
-      <fieldset class="ending-editor">
-        <legend>Place endings</legend>
+      <div class="footer"><button class="primary" id="apply" type="button">Apply pack</button><span id="saved" role="status"></span></div>
+      <div class="editor-tabs" role="tablist" aria-label="Pack editor">
+        <button id="ending-tab" type="button" role="tab" aria-selected="true" aria-controls="ending-panel">Endings</button>
+        <button id="root-tab" type="button" role="tab" aria-selected="false" aria-controls="root-panel" tabindex="-1">Roots</button>
+        <button id="sound-tab" type="button" role="tab" aria-selected="false" aria-controls="sound-panel" tabindex="-1">Sounds &amp; spelling</button>
+      </div>
+      <section id="ending-panel" role="tabpanel" aria-labelledby="ending-tab">
         <p class="ending-example">Starter example: <strong>vel</strong> “alder” + <strong>vei</strong> “bay” → <strong>Velvei</strong>.</p>
-        <p class="mapping-help">A matching site uses its own endings. Use “Any settlement” to supply endings for places without a match.</p>
-        <div class="ending-head" aria-hidden="true"><span>Use at</span><span>Ending</span><span>Meaning</span><span></span></div>
+        <p class="mapping-help">Separate alternatives with commas, such as <strong>en, er</strong>. They share a meaning. “Any settlement” supplies endings for places without a match.</p>
+        <div class="ending-head" aria-hidden="true"><span>Use at</span><span>Endings</span><span>Meaning</span><span></span></div>
         <div id="endings"></div>
         <button id="add-ending" type="button">Add ending +</button>
-      </fieldset>
-      <fieldset class="lexicon-editor">
-        <legend>Root lexicon</legend>
+      </section>
+      <section id="root-panel" role="tabpanel" aria-labelledby="root-tab" hidden>
         <p class="mapping-help">Give recurring roots a meaning, such as <strong>vel</strong> for alder. The generator also invents roots from your sound patterns.</p>
         <div class="root-head" aria-hidden="true"><span>Root</span><span>Meaning <span class="optional">optional</span></span><span></span></div>
         <div id="roots"></div>
         <button id="add-root" type="button">Add root +</button>
-      </fieldset>
-      <details class="sounds">
-        <summary>Sounds &amp; spelling</summary>
+      </section>
+      <section id="sound-panel" role="tabpanel" aria-labelledby="sound-tab" hidden>
         <div class="fields">
           <label>Onsets (C)<input name="onset" maxlength="8000"></label>
           <label>Vowels (V)<input name="vowel" maxlength="8000"></label>
@@ -50,8 +53,7 @@
         <small>Separate groups with spaces. In <code>CVN</code>, N is a final consonant. The lineage hint loads starter sound patterns.</small>
         <label class="block">Spelling rules<textarea name="spelling" rows="2" maxlength="8000" spellcheck="false" placeholder="sh = š"></textarea><small>One literal replacement per line, applied in order to the whole name.</small></label>
         <label class="block">Join root and ending<select name="separator"><option value="">Together</option><option value="-">With a hyphen</option><option value=" ">With a space</option></select></label>
-      </details>
-      <div class="footer"><button class="primary" id="apply" type="button">Apply pack</button><span id="saved" role="status"></span></div>
+      </section>
     </form>
     <section class="panel workbench" aria-labelledby="generate-title">
       <div class="results-head"><div><h2 id="generate-title">Place names</h2><p id="language-caption"></p></div><button type="button" id="copy">Copy names</button></div>

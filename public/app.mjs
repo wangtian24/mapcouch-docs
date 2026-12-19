@@ -1,4 +1,4 @@
-import { generateNames, lineages, meaningLanguages, readPack, sites, starter, translateMeaning } from './engine.mjs'
+import { endingForms, generateNames, lineages, meaningLanguages, readPack, sites, starter, translateMeaning } from './engine.mjs'
 
 const byId = (id) => document.getElementById(id)
 const editor = byId('editor')
@@ -9,6 +9,33 @@ const results = byId('results')
 const notice = byId('notice')
 const saved = byId('saved')
 const storeKey = 'mapcouch-name-maker.pack.v1'
+const tabs = [...editor.querySelectorAll('[role="tab"]')]
+
+function selectTab(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected
+    tab.setAttribute('aria-selected', String(active))
+    tab.tabIndex = active ? 0 : -1
+    byId(tab.getAttribute('aria-controls')).hidden = !active
+  }
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener('click', () => selectTab(tab))
+  tab.addEventListener('keydown', (event) => {
+    const destinations = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }
+    if (!Object.hasOwn(destinations, event.key)) return
+    event.preventDefault()
+    const next = tabs[destinations[event.key]]
+    selectTab(next)
+    next.focus()
+  })
+}
 let pack = starter
 let names = []
 
@@ -53,7 +80,10 @@ editor.elements.meaningLanguage.addEventListener('change', ({ target }) => {
   for (const row of endings.children) {
     const select = row.querySelector('select')
     const [ending, meaning] = row.querySelectorAll('input')
-    translateStarter(meaning, starterEndings.get(`${select.value}|${ending.value}`))
+    const original = endingForms(ending.value)
+      .map((form) => starterEndings.get(`${select.value}|${form}`))
+      .find((gloss) => gloss && meaning.value === translateMeaning(gloss, draftMeaningLanguage))
+    translateStarter(meaning, original)
     labelSites(select, next, true)
   }
   draftMeaningLanguage = next
@@ -70,7 +100,7 @@ function addEnding(tag = 'any', form = '', meaning = '') {
   }
   labelSites(useAt, draftMeaningLanguage, true)
   useAt.value = tag
-  const suffix = mappingInput('Ending', form, 'e.g. vei', true)
+  const suffix = mappingInput('Endings', form, 'e.g. en, er', true)
   const gloss = mappingInput('Meaning', meaning, 'e.g. bay', true)
   row.append(useAt, suffix, gloss, removeButton(row, 'ending', 'add-ending'))
   endings.append(row)
@@ -203,6 +233,9 @@ editor.elements.lineage.addEventListener('change', ({ target }) => {
 })
 editor.addEventListener('submit', (event) => event.preventDefault())
 byId('apply').addEventListener('click', () => {
+  const invalid = editor.querySelector('input:invalid')
+  const panel = invalid?.closest('[role="tabpanel"]')
+  if (panel?.hidden) selectTab(byId(panel.getAttribute('aria-labelledby')))
   if (!editor.reportValidity()) return
   try {
     const endingLines = [...endings.children].map((row) =>
