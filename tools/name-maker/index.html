@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Maker · Mapcouch</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="top"><div class="top-inner"><a class="brand" href="./">◇ <span>Mapcouch</span> <span class="brand-divider">/</span> Name Maker</a><div class="file-actions"><button id="import" type="button">Import pack</button><button id="export" type="button">Language spec</button><input id="file" type="file" accept=".json,application/json" hidden></div></div></header>
+<main>
+  <div class="intro">
+    <h1>Name Maker</h1>
+    <p>Build a naming language for your world. Give places shared roots, a spelling, and endings that fit the land.</p>
+  </div>
+  <div class="workspace">
+    <form class="panel editor" id="editor">
+      <h2>Language pack</h2>
+      <p class="pack-help">Name your language and choose a lineage. Then edit its roots, endings, and sound rules below. The results update as you edit.</p>
+      <div class="fields">
+        <label>Language name<input name="title" maxlength="80" required></label>
+        <label>Lineage hint<select name="lineage" aria-describedby="lineage-help"></select></label>
+      </div>
+      <small id="lineage-help">Changing lineage loads new roots, endings, sounds, and spelling. Your language name and language for meanings carry over.</small>
+      <label class="block">Language for meanings<select name="meaningLanguage"></select>
+        <small>Changes the starter glosses and site labels. Custom glosses can be written in any language.</small>
+      </label>
+      <p class="pack-status" id="saved" role="status"></p>
+      <div class="editor-tabs" role="tablist" aria-label="Pack editor">
+        <button id="ending-tab" type="button" role="tab" aria-selected="true" aria-controls="ending-panel">Endings</button>
+        <button id="root-tab" type="button" role="tab" aria-selected="false" aria-controls="root-panel" tabindex="-1">Roots</button>
+        <button id="sound-tab" type="button" role="tab" aria-selected="false" aria-controls="sound-panel" tabindex="-1">Sounds &amp; spelling</button>
+      </div>
+      <section id="ending-panel" role="tabpanel" aria-labelledby="ending-tab">
+        <p class="ending-example">A root and an ending make a place name. For a sheltered bay, the generator uses a bay ending from this list.</p>
+        <p class="mapping-help">Separate alternatives with commas, such as <strong>en, er</strong>. They share a meaning. “Any settlement” supplies endings for places without a match.</p>
+        <div id="endings"></div>
+        <button id="add-ending" type="button">Add ending +</button>
+      </section>
+      <section id="root-panel" role="tabpanel" aria-labelledby="root-tab" hidden>
+        <p class="mapping-help">Give recurring roots a meaning, such as <strong>vel</strong> for alder. The generator also invents roots from your sound patterns.</p>
+        <div class="root-head" aria-hidden="true"><span>Root</span><span>Meaning <span class="optional">optional</span></span><span></span></div>
+        <div id="roots"></div>
+        <button id="add-root" type="button">Add root +</button>
+      </section>
+      <section id="sound-panel" role="tabpanel" aria-labelledby="sound-tab" hidden>
+        <p class="mapping-help">Separate sounds and patterns with spaces or commas. Earlier entries are more common. To set exact relative weights, use <code>ch:3 sh:1</code> or <code>CVC:4 VN:1</code>. In a weighted list, plain entries count as 1.</p>
+        <div class="fields">
+          <label>Consonants (C)<textarea name="onset" rows="2" maxlength="8000" spellcheck="false"></textarea></label>
+          <label>Vowels (V)<textarea name="vowel" rows="2" maxlength="8000" spellcheck="false"></textarea></label>
+          <label>Codas (N)<textarea name="coda" rows="2" maxlength="8000" spellcheck="false"></textarea></label>
+        </div>
+        <label class="block">Sound patterns<textarea name="patterns" rows="2" maxlength="8000" spellcheck="false"></textarea><small>Build a pattern from C for consonants, V for vowels, and N for codas. For example, <code>CV CVC CVN VN CCVN VVN VVC CVVC</code>.</small></label>
+        <label class="block">Spelling rules<textarea name="spelling" rows="2" maxlength="8000" spellcheck="false" placeholder="sh = š"></textarea><small>One literal replacement per line, applied in order to the whole name.</small></label>
+        <label class="block">Join root and ending<select name="separator"><option value="">Together</option><option value="-">With a hyphen</option><option value=" ">With a space</option></select></label>
+      </section>
+    </form>
+    <section class="panel workbench" aria-labelledby="generate-title">
+      <div class="results-head"><div><h2 id="generate-title">Place names</h2><p id="language-caption"></p></div><button type="button" id="copy">Copy names</button></div>
+      <form id="site-form" class="site">
+        <div class="fields">
+          <label>Show<select id="output" aria-label="Show"><option value="names">Place names</option><option value="roots">Roots only</option></select></label>
+          <label>Batch size<select id="count" aria-label="Batch size"><option value="12">12</option><option value="30" selected>30</option><option value="60">60</option></select></label>
+          <label>Position hint<select id="site" aria-label="Position hint" name="site"></select></label>
+          <label>Site ID <span class="optional">optional</span><input id="key" maxlength="100" placeholder="e.g. West Reach or 32, 14"></label>
+        </div>
+        <label class="block">Root source<select id="root-source" aria-label="Root source"><option value="mix">Mix lexicon and invented roots</option><option value="sounds">Invent from sounds</option><option value="wild">Wild patterns</option><option value="lexicon">Root lexicon only</option></select><small id="root-source-help">The mix favors roots from the lexicon.</small></label>
+        <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button id="batch" class="primary" type="button">New batch ↻</button></div>
+      </form>
+      <p id="notice" role="status"></p>
+      <ol id="results" aria-label="Generated results"></ol>
+    </section>
+  </div>
+  <footer class="reference"><a href="https://mapcouch.com/place-names">Place-name guide ↗</a><a href="https://mapcouch.com/blog/names-that-fit-the-land">Names that fit the land ↗</a><a href="https://wangtian24.github.io/mapcouch-docs/tools/name-maker/">Name Maker on GitHub Pages ↗</a><a href="https://github.com/wangtian24/mapcouch-docs/tree/main/tools/name-maker">Source on GitHub ↗</a></footer>
+</main>
+<dialog id="spec-dialog" aria-labelledby="spec-title">
+  <div class="results-head"><h2 id="spec-title">Language spec</h2><button id="close-spec" type="button">Close</button></div>
+  <p class="pack-help" id="spec-help">This JSON contains the current language pack. Use Import pack to reopen it in Name Maker, or use the generator module in another app.</p>
+  <textarea id="spec-json" aria-label="Language pack JSON" aria-describedby="spec-help" readonly rows="15" spellcheck="false"></textarea>
+  <div class="spec-actions"><button id="copy-spec" class="primary" type="button">Copy JSON</button><button id="download-spec" type="button">Download JSON</button><span id="spec-status" role="status"></span></div>
+</dialog>
+</body>
+</html>

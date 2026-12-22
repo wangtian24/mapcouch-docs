@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "title": "Veyric",
+  "lineage": "norse",
+  "meaningLanguage": "en",
+  "onset": "br d f h k l r sk st v",
+  "vowel": "a ei i o u ø",
+  "coda": "ld lm n nd r rn",
+  "patterns": "CVN CVCV",
+  "spelling": "",
+  "separator": "",
+  "roots": "vel = alder\nrav = raven\nhal = pale\nbrin = red\nsol = sun\nkel = cold\nask = ash tree\nstor = great\neir = green\ndal = long\nvind = wind\nlun = sheltered",
+  "endings": "any | en | settlement\nany | dren | farmstead\nbay | vei | bay\ncoast | strand | shore\nheadland | nesh | headland\nmouth | osk | river mouth\ncrossing | thal | ford\nisland | øren | island\nvalley | avel | valley\npass | skar | pass\nport | hamn | harbour\nforest | holt | woodland"
+}
