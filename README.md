@@ -9,6 +9,7 @@ on the site; this copy is updated whenever something new is published there.
 - [Blog](#blog): workshops on map-making and geography, and map showcases
 - [Tutorials](#tutorials): how to use Mapcouch, one topic at a time
 - [Guides](#guides): reference pages, comparisons and use cases
+- [Tools](#tools): small tools that run in your browser
 
 ## Blog
 
@@ -59,3 +60,7 @@ on the site; this copy is updated whenever something new is published there.
 - [An alternative to Azgaar's generator](guides/azgaar-alternative.md)
 - [Ski trail map maker](guides/ski-trail-map-maker.md)
 - [An alternative to QGIS for invented maps](guides/qgis-alternative.md)
+
+## Tools
+
+- [Name Maker](tools/name-maker.html): build a naming language from roots, endings and sounds, and generate place names that fit the land. One HTML file with nothing to install: open the link, choose **Download raw file**, then open the file in your browser.

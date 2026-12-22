@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Maker · Mapcouch</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eeede5;
+  --cream: #faf9f2;
+  --ink: #202d27;
+  --muted: #525f56;
+  --green: #274938;
+  --line: #cccec1;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  font: 15px system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.top { background: #23372d; color: #f8f7ec; }
+.top-inner, main { max-width: 1260px; margin: auto; padding-inline: clamp(16px, 5vw, 68px); }
+.top-inner, .file-actions, .batch, .results-head, .reference {
+  display: flex; align-items: center; gap: 12px;
+}
+.top-inner { justify-content: space-between; min-height: 62px; padding-block: 8px; flex-wrap: wrap; }
+.brand { color: inherit; text-decoration: none; font: 600 17px var(--serif); }
+.brand span:first-child { margin-inline: 4px; }
+.brand-divider { opacity: .5; margin-inline: 5px; }
+.file-actions button { border-color: #748679; color: inherit; background: transparent; }
+.file-actions button:hover { background: #385344; }
+.intro { padding-block: clamp(25px, 4vw, 42px) 24px; }
+h1, h2, p { margin: 0; }
+h1 { font: 500 clamp(46px, 7vw, 76px)/1.05 var(--serif); letter-spacing: -.055em; }
+.intro p { margin-top: 9px; max-width: 55ch; color: var(--muted); }
+.workspace { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.panel { border: 1px solid var(--line); background: var(--cream); padding: clamp(15px, 2.5vw, 26px); min-width: 0; }
+h2 { font: 500 30px/1.12 var(--serif); letter-spacing: -.035em; }
+label { display: block; font-size: .77rem; font-weight: 650; min-width: 0; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.block { margin-top: 16px; }
+input, select, textarea, button { color: inherit; font: inherit; }
+input, select, textarea { width: 100%; min-width: 0; background: #fffef8; border: 1px solid #bfc3b6; border-radius: 3px; margin-top: 5px; padding: 8px; font-size: .85rem; font-weight: 400; }
+textarea { display: block; font: .79rem/1.5 var(--mono); resize: vertical; }
+button { border: 1px solid #afb8aa; background: #f5f5ed; padding: 8px 11px; border-radius: 3px; cursor: pointer; font-size: .78rem; font-weight: 650; flex-shrink: 0; }
+button:hover { background: #e5eadf; }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--green); color: white; border-color: var(--green); }
+button.primary:hover { background: #34654b; }
+:focus-visible { outline: 2px solid #387555; outline-offset: 2px; }
+small, .optional, #saved, #notice, #language-caption, .site-keys, .reference { color: var(--muted); font-weight: 400; font-size: .77rem; }
+small { display: block; margin-top: 6px; line-height: 1.45; }
+.site-keys { margin-top: 6px; }
+.site-keys p { margin-top: 6px; overflow-wrap: anywhere; }
+.pack-status:not(:empty) { margin-top: 10px; }
+#saved { overflow-wrap: anywhere; }
+.results-head { justify-content: space-between; }
+#language-caption { margin-top: 5px; }
+.site { padding-bottom: 12px; }
+.site .fields { grid-template-columns: 1fr 1.15fr; }
+.batch { margin-top: 10px; justify-content: space-between; }
+.batch label { display: flex; align-items: center; gap: 8px; }
+.batch input { width: 82px; margin: 0; }
+#notice:not(:empty) { margin-bottom: 10px; }
+#results { display: grid; grid-template-columns: 1fr 1fr; list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); column-gap: 18px; }
+#results li { display: grid; align-content: start; padding-block: 10px; min-width: 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.place-name { font: 500 clamp(19px, 2.3vw, 29px)/1.05 var(--serif); }
+.gloss { margin-top: 3px; font-size: .76rem; color: var(--muted); }
+.pieces { font: .65rem var(--mono); margin-top: 4px; color: var(--muted); }
+.reference { padding-block: 17px 24px; flex-wrap: wrap; }
+.reference a { color: var(--green); text-underline-offset: 3px; }
+@media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } }
+@media (max-width: 350px) { .fields, .site .fields { grid-template-columns: 1fr; } }
+.ending-example { margin-top: 5px; font-size: .8rem; }
+.mapping-help { margin-block: 5px 10px; font-size: .77rem; color: var(--muted); }
+.ending-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+  gap: 8px 6px;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+}
+.ending-list { grid-column: 1 / -1; }
+.ending-list textarea {
+  font: 400 .85rem/1.45 system-ui, sans-serif;
+  min-height: 35px;
+  field-sizing: content;
+}
+.ending-row input, .ending-row select, .ending-row button { height: 35px; }
+.root-head { font-size: .72rem; font-weight: 650; padding-inline: 2px; }
+.ending-row input, .ending-row select, .root-row input { padding-inline: 5px; }
+.ending-row button, .root-row button { padding: 7px 0; margin-top: 5px; font-size: .87rem; }
+#add-ending, #add-root { margin-top: 7px; }
+
+.root-head, .root-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 30px; align-items: center; gap: 5px; }
+
+.editor-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-block: 16px 12px;
+}
+.editor-tabs [role="tab"] {
+  border: 1px solid transparent;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+}
+.editor-tabs [role="tab"][aria-selected="true"] {
+  background: #e7ede2;
+  border-color: #afc0ae;
+  border-bottom-color: var(--green);
+}
+.editor-tabs [role="tab"]:hover { background: #e5eadf; }
+#sound-panel .fields { margin-top: 0; }
+
+.pack-help { margin-top: 8px; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+
+#spec-dialog {
+  width: min(640px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+}
+#spec-dialog::backdrop { background: #202d2780; }
+#spec-json { margin-top: 14px; }
+.spec-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#spec-status { color: var(--muted); font-size: .77rem; }
+</style>
+<script type="module">
+const sites = {
+  any: 'Settlement', coast: 'Open coast', bay: 'Sheltered bay', headland: 'Headland',
+  mouth: 'River mouth', river: 'Riverside', crossing: 'River crossing',
+  confluence: 'Confluence', lake: 'Lakeside', island: 'Island',
+  valley: 'Valley', highland: 'Highlands', mountain: 'Mountain',
+  pass: 'Mountain pass', forest: 'Forest', marsh: 'Wetland',
+  port: 'Port', market: 'Market town', fort: 'Fort',
+}
+
+const meaningLanguages = {
+  en: 'English', 'zh-Hans': '简体中文', es: 'Español', de: 'Deutsch',
+}
+
+// English keys identify the built-in meanings and site labels only.
+const translations = {
+  'zh-Hans': {
+    'Any position': '任意位置', settlement: '聚落', farmstead: '农庄', bay: '海湾', shore: '海岸', headland: '岬角',
+    'river mouth': '河口', ford: '浅滩渡口', island: '岛屿', valley: '山谷', pass: '山口',
+    harbour: '港湾', woodland: '林地', alder: '桤木', raven: '渡鸦', pale: '浅色', red: '红色',
+    sun: '太阳', cold: '寒冷', 'ash tree': '白蜡树', great: '大', green: '绿色', long: '长',
+    wind: '风', sheltered: '避风', 'Any settlement': '任意聚落', Settlement: '聚落',
+    'Open coast': '开阔海岸', 'Sheltered bay': '避风海湾', Headland: '岬角', 'River mouth': '河口',
+    Riverside: '河畔', 'River crossing': '河流渡口', Confluence: '河流交汇处', Lakeside: '湖畔',
+    Island: '岛屿', Valley: '山谷', Highlands: '高地', Mountain: '山地', 'Mountain pass': '山口',
+    Forest: '森林', Wetland: '湿地', Port: '港口', 'Market town': '集镇', Fort: '堡垒',
+  },
+  es: {
+    'Any position': 'Cualquier ubicación', settlement: 'asentamiento', farmstead: 'granja', bay: 'bahía', shore: 'costa', headland: 'cabo',
+    'river mouth': 'desembocadura', ford: 'vado', island: 'isla', valley: 'valle', pass: 'puerto de montaña',
+    harbour: 'puerto', woodland: 'arboleda', alder: 'aliso', raven: 'cuervo', pale: 'pálido', red: 'rojo',
+    sun: 'sol', cold: 'frío', 'ash tree': 'fresno', great: 'grande', green: 'verde', long: 'largo',
+    wind: 'viento', sheltered: 'resguardado', 'Any settlement': 'Cualquier asentamiento', Settlement: 'Asentamiento',
+    'Open coast': 'Costa abierta', 'Sheltered bay': 'Bahía resguardada', Headland: 'Cabo',
+    'River mouth': 'Desembocadura', Riverside: 'Ribera', 'River crossing': 'Cruce fluvial',
+    Confluence: 'Confluencia', Lakeside: 'Orilla del lago', Island: 'Isla', Valley: 'Valle',
+    Highlands: 'Tierras altas', Mountain: 'Montaña', 'Mountain pass': 'Puerto de montaña',
+    Forest: 'Bosque', Wetland: 'Humedal', Port: 'Puerto', 'Market town': 'Villa de mercado', Fort: 'Fuerte',
+  },
+  de: {
+    'Any position': 'Beliebige Lage', settlement: 'Siedlung', farmstead: 'Gehöft', bay: 'Bucht', shore: 'Küste', headland: 'Kap',
+    'river mouth': 'Flussmündung', ford: 'Furt', island: 'Insel', valley: 'Tal', pass: 'Pass',
+    harbour: 'Hafen', woodland: 'Gehölz', alder: 'Erle', raven: 'Rabe', pale: 'blass', red: 'rot',
+    sun: 'Sonne', cold: 'kalt', 'ash tree': 'Esche', great: 'groß', green: 'grün', long: 'lang',
+    wind: 'Wind', sheltered: 'windgeschützt', 'Any settlement': 'Beliebige Siedlung', Settlement: 'Siedlung',
+    'Open coast': 'Offene Küste', 'Sheltered bay': 'Geschützte Bucht', Headland: 'Kap',
+    'River mouth': 'Flussmündung', Riverside: 'Flussufer', 'River crossing': 'Flussübergang',
+    Confluence: 'Zusammenfluss', Lakeside: 'Seeufer', Island: 'Insel', Valley: 'Tal',
+    Highlands: 'Hochland', Mountain: 'Berg', 'Mountain pass': 'Gebirgspass',
+    Forest: 'Wald', Wetland: 'Feuchtgebiet', Port: 'Hafen', 'Market town': 'Marktort', Fort: 'Festung',
+  },
+}
+
+function translateMeaning(text, language) {
+  return Object.hasOwn(translations[language] ?? {}, text) ? translations[language][text] : text
+}
+
+const endingSites = {
+  settlement: 'any', farmstead: 'any', bay: 'bay', shore: 'coast',
+  headland: 'headland', 'river mouth': 'mouth', ford: 'crossing',
+  island: 'island', valley: 'valley', pass: 'pass', harbour: 'port', woodland: 'forest',
+}
+
+const lineages = {
+  original: {
+    label: 'Original',
+    onset: 'b d f k l m n r s t v', vowel: 'a e i o u', coda: 'l n r s', patterns: 'CV CVN CVCV',
+    roots: {
+      alder: 'tav', raven: 'sorek', pale: 'ilea', red: 'vaz', sun: 'orun', cold: 'fer',
+      'ash tree': 'nel', great: 'umra', green: 'dovin', long: 'salan', wind: 'avik', sheltered: 'mel',
+    },
+    endings: {
+      settlement: 'ari, um', farmstead: 'ovar', bay: 'esh', shore: 'asir', headland: 'edi',
+      'river mouth': 'osi', ford: 'etur', island: 'ilen', valley: 'ura', pass: 'ekar', harbour: 'olar', woodland: 'idar',
+    },
+    spelling: '',
+  },
+  norse: {
+    label: 'Norwegian-inspired',
+    onset: 'br d f h k l r sk st v', vowel: 'a ei i o u ø', coda: 'ld lm n nd r rn', patterns: 'CVN CVCV',
+    roots: {
+      alder: 'vel', raven: 'rav', pale: 'hal', red: 'brin', sun: 'sol', cold: 'kel',
+      'ash tree': 'ask', great: 'stor', green: 'eir', long: 'dal', wind: 'vind', sheltered: 'lun',
+    },
+    endings: {
+      settlement: 'en', farmstead: 'dren', bay: 'vei', shore: 'strand', headland: 'nesh',
+      'river mouth': 'osk', ford: 'thal', island: 'øren', valley: 'avel', pass: 'skar', harbour: 'hamn', woodland: 'holt',
+    },
+    spelling: '',
+  },
+  italian: {
+    label: 'Italian-inspired',
+    onset: 'l r m n b p f d t v c fl', vowel: 'a o e i u', coda: 'l n r s', patterns: 'CVCV CVCVCV VCV CVN',
+    roots: {
+      alder: 'onel', raven: 'corv', pale: 'chiar', red: 'ross', sun: 'sol', cold: 'gel',
+      'ash tree': 'frassin', great: 'magn', green: 'verd', long: 'lung', wind: 'vent', sheltered: 'ripar',
+    },
+    endings: {
+      settlement: 'ano, ella', farmstead: 'eria', bay: 'alba', shore: 'ara', headland: 'acapo',
+      'river mouth': 'adelo', ford: 'ado', island: 'iola', valley: 'avella', pass: 'arco', harbour: 'orto', woodland: 'esca',
+    },
+    spelling: 'ce = che\nci = chi',
+  },
+  japanese: {
+    label: 'Japanese-inspired',
+    onset: 'k m n r s t h y w sh ts', vowel: 'a o i e u', coda: 'n', patterns: 'CV CVCV CVCVCV CVCVN VCV',
+    roots: {
+      alder: 'hane', raven: 'kara', pale: 'shiro', red: 'aka', sun: 'hino', cold: 'hiya',
+      'ash tree': 'tono', great: 'oo', green: 'ao', long: 'naga', wind: 'kaze', sheltered: 'kage',
+    },
+    endings: {
+      settlement: 'sato, mura', farmstead: 'hara', bay: 'ura', shore: 'hama', headland: 'saki',
+      'river mouth': 'kuchi', ford: 'wata', island: 'shima', valley: 'tani', pass: 'toge', harbour: 'minato', woodland: 'mori',
+    },
+    spelling: 'si = shi\nti = chi\ntu = tsu\nhu = fu',
+  },
+}
+
+function lineagePack(lineage, title = 'Veyric', meaningLanguage = 'en') {
+  const { onset, vowel, coda, patterns, roots, endings, spelling } = lineages[lineage]
+  const meaning = (gloss) => translateMeaning(gloss, meaningLanguage)
+  return {
+    version: 1, title, lineage, meaningLanguage, onset, vowel, coda, patterns, spelling, separator: '',
+    roots: Object.entries(roots).map(([gloss, form]) => `${form} = ${meaning(gloss)}`).join('\n'),
+    endings: Object.entries(endings).map(([gloss, forms]) => `${endingSites[gloss]} | ${forms} | ${meaning(gloss)}`).join('\n'),
+  }
+}
+
+const starter = lineagePack('norse')
+
+const lines = (value) => value.split('\n').map((line) => line.trim()).filter(Boolean)
+const letters = /^(?=.*\p{L})[\p{L}\p{M}’'-]+$/u
+
+function weightedOptions(text, label, validForm) {
+  const entries = new Map()
+  for (const token of text.split(/[\s,]+/u).filter(Boolean)) {
+    const [form, weight, extra] = token.split(':')
+    if (!validForm.test(form)) {
+      const format = label === 'Sound patterns' ? 'use C, V, and N' : 'use letters for each sound'
+      throw new Error(`${label}: “${form || token}” should ${format}.`)
+    }
+    if (weight !== undefined && (extra !== undefined || !/^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/u.test(weight) || !Number.isFinite(Number(weight)) || Number(weight) <= 0)) {
+      throw new Error(`${label}: give “${form}” a positive weight, such as ${form}:3.`)
+    }
+    entries.set(form, weight === undefined ? null : Number(weight))
+  }
+  if (!entries.size) throw new Error(`Add at least one entry to ${label.toLowerCase()}.`)
+  const explicit = [...entries.values()].some((weight) => weight !== null)
+  const weights = [...entries].map(([form, weight], index) => ({
+    form, weight: explicit ? weight ?? 1 : 1 / Math.sqrt(index + 1),
+  }))
+  const largest = weights.reduce((max, entry) => Math.max(max, entry.weight), 0)
+  return weights.map((entry) => ({ ...entry, weight: entry.weight / largest }))
+}
+
+function soundOptions({ onset, vowel, coda, patterns }) {
+  return {
+    inventory: {
+      C: weightedOptions(onset, 'Consonants', letters),
+      V: weightedOptions(vowel, 'Vowels', letters),
+      N: weightedOptions(coda, 'Codas', letters),
+    },
+    patterns: weightedOptions(patterns, 'Sound patterns', /^[CVN]+$/u),
+  }
+}
+
+function weightedPicker(entries) {
+  let total = 0
+  const cumulative = entries.map(({ weight }) => (total += weight))
+  return (random) => {
+    const point = random() * total
+    let low = 0
+    let high = cumulative.length - 1
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      if (point < cumulative[mid]) high = mid
+      else low = mid + 1
+    }
+    return low
+  }
+}
+
+const endingForms = (value) => [...new Set(value.split(',').map((form) => form.trim()))]
+
+function readPack(input) {
+  if (input?.version !== 1) throw new Error('Choose a version 1 language pack.')
+  const pack = { version: 1 }
+  for (const field of Object.keys(starter).filter((field) => field !== 'version')) {
+    const value = field === 'meaningLanguage' && input[field] === undefined ? 'en' : input[field]
+    if (typeof value !== 'string' || value.length > 8000) throw new Error(`Invalid field: ${field}.`)
+    pack[field] = (field === 'separator' ? value : value.trim()).normalize('NFC')
+  }
+  if (!pack.title || pack.title.length > 80) throw new Error('Give your language a name of up to 80 characters.')
+  if (!Object.hasOwn(meaningLanguages, pack.meaningLanguage)) throw new Error('Choose a supported language for meanings.')
+  if (!Object.hasOwn(lineages, pack.lineage) || !['', '-', ' '].includes(pack.separator)) {
+    throw new Error('Choose a supported lineage and joining style.')
+  }
+  soundOptions(pack)
+  const { roots, endings, spelling } = pack
+  for (const line of lines(roots)) {
+    const [form, meaning, extra] = line.split('=').map((part) => part.trim())
+    if (!letters.test(form) || (meaning !== undefined && !meaning) || extra !== undefined) {
+      throw new Error('Use letters for each root, such as vel. A root meaning cannot contain an equals sign.')
+    }
+  }
+  for (const line of lines(endings)) {
+    const [site, form, meaning, extra] = line.split('|').map((part) => part.trim())
+    if (!Object.hasOwn(sites, site) || !endingForms(form ?? '').every((ending) => letters.test(ending)) || !meaning || extra !== undefined) {
+      throw new Error('Choose a site and enter one or more endings and their shared meaning. Separate endings with commas, and leave vertical bars out of the meaning.')
+    }
+  }
+  if (!lines(endings).length) throw new Error('Add at least one ending.')
+  for (const line of lines(spelling)) {
+    const [from, to, extra] = line.split('=').map((part) => part.trim())
+    if (!letters.test(from) || to === undefined || !letters.test(to) || extra !== undefined) {
+      throw new Error('Write spelling rules as one replacement per line, for example sh = š.')
+    }
+  }
+  return pack
+}
+
+// Stable, non-cryptographic seed mixing for repeatable name batches.
+function randomFor(key) {
+  let state = 2166136261
+  for (const character of key) {
+    state = Math.imul(state ^ character.codePointAt(0), 16777619)
+  }
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let value = Math.imul(state ^ (state >>> 15), state | 1)
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function generateNames(input, { site = 'any', key = '', seed = '1', count = 12, taken = [], rootSource = 'mix', rootsOnly = false } = {}) {
+  const pack = readPack(input)
+  if (site !== 'all' && !Object.hasOwn(sites, site)) throw new Error('Choose a supported site type.')
+  const endings = lines(pack.endings).flatMap((line) => {
+    const [tag, forms, meaning] = line.split('|').map((part) => part.trim())
+    return endingForms(forms).map((form) => [tag, form, meaning])
+  })
+  const matches = endings.filter(([tag]) => tag === site)
+  const fallback = endings.filter(([tag]) => tag === 'any')
+  const available = site === 'all' ? endings : matches.length ? matches : fallback
+  if (!rootsOnly && !available.length) throw new Error('Add an ending for this site or an any ending for general use.')
+
+  const roots = lines(pack.roots).map((line) => line.split('=').map((part) => part.trim()))
+  if (rootSource === 'lexicon' && !roots.length) throw new Error('Add a root to use the root lexicon.')
+  const rules = lines(pack.spelling).map((line) => line.split('=').map((part) => part.trim()))
+  const { inventory, patterns } = soundOptions(pack)
+  const templateIndex = weightedPicker(patterns)
+  const soundIndex = Object.fromEntries(Object.entries(inventory)
+    .map(([slot, entries]) => [slot, weightedPicker(entries)]))
+  const random = randomFor(JSON.stringify([site, key, seed]))
+  const pick = (items) => items[Math.floor(random() * items.length)]
+  const cyclePatterns = rootSource === 'sounds' || rootSource === 'wild'
+  const untriedPatterns = cyclePatterns ? [...patterns] : []
+  let nextPattern
+  let repeatedNameAttempts = 0
+  const seen = new Set(taken.map((name) => name.normalize('NFC').toLowerCase()))
+  const names = []
+  const spell = (form) => rules.reduce((word, [from, to]) => word.replaceAll(from, () => to), form)
+
+  for (let attempt = 0; attempt < count * 36 && names.length < count; attempt += 1) {
+    const useLexicon = rootSource === 'lexicon' || (rootSource === 'mix' && roots.length && random() < 0.72)
+    let pattern
+    let root
+    let specific
+    if (useLexicon) {
+      const entry = pick(roots)
+      root = entry[0]
+      specific = entry[1]
+    } else {
+      if (!nextPattern) {
+        const featureNewPattern = untriedPatterns.length > 0
+        if (featureNewPattern) {
+          const index = weightedPicker(untriedPatterns)(random)
+          nextPattern = untriedPatterns.splice(index, 1)[0].form
+        } else {
+          nextPattern = patterns[templateIndex(random)].form
+        }
+      }
+      pattern = nextPattern
+      if (!cyclePatterns) nextPattern = undefined
+      if (rootSource === 'wild') pattern += patterns[templateIndex(random)].form
+      root = [...pattern].map((slot) => inventory[slot][soundIndex[slot](random)].form).join('')
+    }
+    const [, suffix, generic] = rootsOnly ? [] : pick(available)
+    const form = rootsOnly ? root : root + pack.separator + suffix
+    const combined = spell(form).normalize('NFC')
+    const first = [...combined][0]
+    const name = first.toUpperCase() + combined.slice(first.length)
+    const identity = name.toLowerCase()
+    const repeated = seen.has(identity)
+    if (cyclePatterns && repeated) repeatedNameAttempts += 1
+    if (cyclePatterns && (!repeated || repeatedNameAttempts >= 8)) {
+      nextPattern = undefined
+      repeatedNameAttempts = 0
+    }
+    if (repeated) continue
+    seen.add(identity)
+    names.push({ name, root, suffix, specific, generic, ...(pattern && { pattern }) })
+  }
+  return { names, usedFallback: !rootsOnly && site !== 'all' && site !== 'any' && matches.length === 0 }
+}
+
+
+const byId = (id) => document.getElementById(id)
+const editor = byId('editor')
+const site = byId('site')
+const seed = byId('seed')
+const key = byId('key')
+const output = byId('output')
+const batchSize = byId('count')
+const rootSource = byId('root-source')
+const rootSourceHelp = {
+  mix: 'The mix favors roots from the lexicon.',
+  sounds: 'Tries each pattern once before repeating. Weights guide the order and later picks.',
+  wild: 'Combines two of your patterns for longer, less predictable roots.',
+  lexicon: 'Uses only the roots you entered.',
+}
+const results = byId('results')
+const notice = byId('notice')
+const saved = byId('saved')
+const storeKey = 'mapcouch-name-maker.pack.v1'
+const tabs = [...editor.querySelectorAll('[role="tab"]')]
+
+function selectTab(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected
+    tab.setAttribute('aria-selected', String(active))
+    tab.tabIndex = active ? 0 : -1
+    byId(tab.getAttribute('aria-controls')).hidden = !active
+  }
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener('click', () => selectTab(tab))
+  tab.addEventListener('keydown', (event) => {
+    const destinations = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }
+    if (!Object.hasOwn(destinations, event.key)) return
+    event.preventDefault()
+    const next = tabs[destinations[event.key]]
+    selectTab(next)
+    next.focus()
+  })
+}
+let pack = starter
+let packError = ''
+let names = []
+
+for (const [value, { label }] of Object.entries(lineages)) {
+  editor.elements.lineage.add(new Option(label, value))
+}
+for (const [value, label] of Object.entries(meaningLanguages)) {
+  editor.elements.meaningLanguage.add(new Option(label, value))
+}
+site.add(new Option('Any position', 'all'))
+for (const [value, label] of Object.entries(sites)) {
+  site.add(new Option(label, value))
+}
+const endings = byId('endings')
+const roots = byId('roots')
+function updatePack() {
+  try {
+    savePack(editorPack())
+  } catch (error) {
+    packError = error.message
+    saved.textContent = packError
+    render()
+  }
+}
+let draftMeaningLanguage = pack.meaningLanguage
+
+function labelSites(select, language, fallback) {
+  for (const option of select.options) {
+    const label = option.value === 'all' ? 'Any position'
+      : option.value === 'any' && fallback ? 'Any settlement' : sites[option.value]
+    option.textContent = translateMeaning(label, language)
+  }
+}
+
+editor.elements.meaningLanguage.addEventListener('change', ({ target }) => {
+  const next = target.value
+  const preset = lineages[editor.elements.lineage.value]
+  const starterRoots = new Map(Object.entries(preset.roots).map(([meaning, form]) => [form, meaning]))
+  const starterEndings = new Map(lineagePack(editor.elements.lineage.value).endings.split('\n').flatMap((row) => {
+    const [tag, forms, meaning] = row.split(' | ')
+    return endingForms(forms).map((form) => [`${tag}|${form}`, meaning])
+  }))
+  function translateStarter(input, original) {
+    if (original && input.value === translateMeaning(original, draftMeaningLanguage)) {
+      input.value = translateMeaning(original, next)
+    }
+  }
+  for (const row of roots.children) {
+    const [root, meaning] = row.querySelectorAll('input')
+    translateStarter(meaning, starterRoots.get(root.value))
+  }
+  for (const row of endings.children) {
+    const select = row.querySelector('select')
+    const ending = row.querySelector('textarea')
+    const meaning = row.querySelector('input')
+    const original = endingForms(ending.value)
+      .map((form) => starterEndings.get(`${select.value}|${form}`))
+      .find((gloss) => gloss && meaning.value === translateMeaning(gloss, draftMeaningLanguage))
+    translateStarter(meaning, original)
+    labelSites(select, next, true)
+  }
+  draftMeaningLanguage = next
+  updatePack()
+})
+
+function addEnding(tag = 'any', form = '', meaning = '') {
+  const row = document.createElement('div')
+  row.className = 'ending-row'
+  const useAt = document.createElement('select')
+  useAt.setAttribute('aria-label', 'Use at')
+  for (const [value, label] of Object.entries(sites)) {
+    useAt.add(new Option(label, value))
+  }
+  labelSites(useAt, draftMeaningLanguage, true)
+  useAt.value = tag
+  const suffix = document.createElement('textarea')
+  suffix.setAttribute('aria-label', 'Endings')
+  suffix.rows = 1
+  suffix.required = true
+  suffix.spellcheck = false
+  suffix.placeholder = 'e.g. en, er'
+  suffix.value = form
+  const gloss = mappingInput('Meaning', meaning, 'e.g. bay', true)
+  function field(name, control) {
+    const label = document.createElement('label')
+    label.append(name, control)
+    return label
+  }
+  const suffixField = field('Endings', suffix)
+  suffixField.className = 'ending-list'
+  row.append(field('Use at', useAt), field('Meaning', gloss), removeButton(row, 'ending', 'add-ending'), suffixField)
+  endings.append(row)
+  return useAt
+}
+
+function mappingInput(label, value, placeholder, required = false) {
+  const input = document.createElement('input')
+  input.setAttribute('aria-label', label)
+  input.placeholder = placeholder
+  input.required = required
+  input.spellcheck = false
+  input.value = value
+  return input
+}
+
+function removeButton(row, type, addId) {
+  const remove = document.createElement('button')
+  remove.type = 'button'
+  remove.textContent = '×'
+  remove.setAttribute('aria-label', `Remove ${type}`)
+  remove.addEventListener('click', () => {
+    const next = row.nextElementSibling || row.previousElementSibling
+    row.remove()
+    const target = next?.querySelector('input, select') ?? byId(addId)
+    target.focus()
+    updatePack()
+  })
+  return remove
+}
+
+function addRoot(form = '', meaning = '') {
+  const row = document.createElement('div')
+  row.className = 'root-row'
+  const root = mappingInput('Root', form, 'e.g. vel', true)
+  const gloss = mappingInput('Root meaning', meaning, 'e.g. alder')
+  row.append(root, gloss, removeButton(row, 'root', 'add-root'))
+  roots.append(row)
+  return root
+}
+
+byId('add-root').addEventListener('click', () => {
+  addRoot().focus()
+  updatePack()
+})
+
+byId('add-ending').addEventListener('click', () => {
+  addEnding().focus()
+  updatePack()
+})
+
+function fillEditor(input = pack) {
+  draftMeaningLanguage = input.meaningLanguage
+  for (const field of Object.keys(input).filter((field) => field !== 'version' && field !== 'endings' && field !== 'roots')) {
+    editor.elements[field].value = input[field]
+  }
+  endings.replaceChildren()
+  for (const line of input.endings.split('\n').filter((line) => line.trim())) {
+    addEnding(...line.split('|').map((part) => part.trim()))
+  }
+  roots.replaceChildren()
+  for (const line of input.roots.split('\n').filter((line) => line.trim())) {
+    addRoot(...line.split('=').map((part) => part.trim()))
+  }
+}
+
+function render() {
+  const rootsOnly = output.value === 'roots'
+  const count = Number(batchSize.value)
+  site.disabled = rootsOnly
+  byId('generate-title').textContent = rootsOnly ? 'Roots' : 'Place names'
+  labelSites(site, pack.meaningLanguage, false)
+  byId('root-source-help').textContent = rootSourceHelp[rootSource.value]
+  results.replaceChildren()
+  notice.textContent = ''
+  byId('language-caption').textContent = `${pack.title} · ${lineages[pack.lineage].label}`
+  byId('batch').disabled = Boolean(packError)
+  byId('export').disabled = Boolean(packError)
+  if (packError) {
+    names = []
+    byId('copy').disabled = true
+    notice.textContent = 'Fix the pack to generate names.'
+    return
+  }
+  try {
+    const batch = generateNames(pack, {
+      site: rootsOnly ? 'all' : site.value, key: key.value.trim(), seed: seed.value,
+      rootSource: rootSource.value, count, rootsOnly,
+    })
+    names = batch.names
+    const messages = []
+    if (batch.usedFallback) messages.push('Using general endings. Add a matching ending to name this type of site.')
+    if (names.length < count) messages.push(`${names.length} distinct names found. Add roots, endings, or sounds for more variety.`)
+    notice.textContent = messages.join(' ')
+    for (const { name, root, suffix, specific, generic, pattern } of names) {
+      const row = document.createElement('li')
+      const main = document.createElement('span')
+      main.className = 'place-name'
+      main.textContent = name
+      const gloss = document.createElement('span')
+      gloss.className = 'gloss'
+      gloss.textContent = [specific, generic].filter(Boolean).join(' · ')
+      const pieces = document.createElement('span')
+      pieces.className = 'pieces'
+      pieces.textContent = [rootsOnly ? '' : `${root} + ${suffix}`, pattern].filter(Boolean).join(' · ')
+      row.append(main)
+      if (gloss.textContent) row.append(gloss)
+      if (pieces.textContent) row.append(pieces)
+      results.append(row)
+    }
+  } catch (error) {
+    names = []
+    notice.textContent = error.message
+  }
+  byId('copy').disabled = !names.length
+  byId('copy').textContent = rootsOnly ? 'Copy roots' : 'Copy names'
+}
+
+function savePack(input) {
+  pack = readPack(input)
+  packError = ''
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(pack))
+    saved.textContent = 'Saved in this browser.'
+  } catch {
+    saved.textContent = 'Edits are active. Open Language spec to keep them after closing.'
+  }
+  render()
+}
+
+try {
+  const stored = localStorage.getItem(storeKey)
+  if (stored !== null) {
+    pack = readPack(JSON.parse(stored))
+    saved.textContent = 'Saved in this browser.'
+  }
+} catch {
+  saved.textContent = 'Open Language spec to keep changes after closing.'
+}
+fillEditor()
+render()
+
+editor.addEventListener('input', ({ target }) => {
+  if (target !== editor.elements.lineage && target !== editor.elements.meaningLanguage) updatePack()
+})
+editor.elements.lineage.addEventListener('change', ({ target }) => {
+  const { title, meaningLanguage } = editor.elements
+  fillEditor(lineagePack(target.value, title.value, meaningLanguage.value))
+  updatePack()
+})
+editor.addEventListener('submit', (event) => event.preventDefault())
+function editorPack() {
+  const endingLines = [...endings.children].map((row) => {
+    const tag = row.querySelector('select').value
+    const forms = row.querySelector('textarea').value.replace(/\s*\n\s*/gu, ' ').trim()
+    const meaning = row.querySelector('input').value.trim()
+    return `${tag} | ${forms} | ${meaning}`
+  })
+  const rootLines = [...roots.children].map((row) => {
+    const [root, meaning] = [...row.querySelectorAll('input')].map((input) => input.value.trim())
+    return meaning ? `${root} = ${meaning}` : root
+  })
+  return {
+    ...Object.fromEntries(new FormData(editor)),
+    endings: endingLines.join('\n'),
+    roots: rootLines.join('\n'),
+    version: 1,
+  }
+}
+
+site.addEventListener('change', render)
+output.addEventListener('change', render)
+batchSize.addEventListener('change', render)
+rootSource.addEventListener('change', render)
+key.addEventListener('input', render)
+seed.addEventListener('input', render)
+byId('site-form').addEventListener('submit', (event) => event.preventDefault())
+byId('batch').addEventListener('click', () => {
+  const current = Number(seed.value)
+  seed.value = Number.isSafeInteger(current) && current < Number.MAX_SAFE_INTEGER ? String(current + 1) : '1'
+  updatePack()
+})
+
+byId('copy').addEventListener('click', async () => {
+  const list = names.map(({ name }) => name).join('\n')
+  try {
+    await navigator.clipboard.writeText(list)
+    byId('copy').textContent = 'Copied'
+  } catch {
+    const selection = window.getSelection()
+    const range = document.createRange()
+    range.selectNodeContents(results)
+    selection.removeAllRanges()
+    selection.addRange(range)
+    notice.textContent = 'Clipboard unavailable. Use your browser’s copy command to copy the selected list.'
+  }
+})
+
+const specDialog = byId('spec-dialog')
+const specJson = byId('spec-json')
+const specStatus = byId('spec-status')
+
+byId('export').addEventListener('click', () => {
+  specJson.value = JSON.stringify(pack, null, 2) + '\n'
+  specStatus.textContent = ''
+  specDialog.showModal()
+})
+byId('close-spec').addEventListener('click', () => specDialog.close())
+byId('copy-spec').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(specJson.value)
+    specStatus.textContent = 'Copied.'
+  } catch {
+    specJson.focus()
+    specJson.select()
+    specStatus.textContent = 'JSON selected. Press your usual Copy shortcut.'
+  }
+})
+byId('download-spec').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([specJson.value], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${pack.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'language'}.json`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+})
+byId('import').addEventListener('click', () => byId('file').click())
+byId('file').addEventListener('change', async ({ target }) => {
+  const file = target.files[0]
+  if (!file) return
+  try {
+    if (file.size > 300000) throw new Error('This file is too large for a language pack.')
+    savePack(JSON.parse(await file.text()))
+    fillEditor()
+  } catch (error) {
+    saved.textContent = `Import failed. ${error.message}`
+  } finally {
+    target.value = ''
+  }
+})
+</script>
+</head>
+<body>
+<header id="top" class="top"><div class="top-inner"><a class="brand" href="#top">◇ <span>Mapcouch</span> <span class="brand-divider">/</span> Name Maker</a><div class="file-actions"><button id="import" type="button">Import pack</button><button id="export" type="button">Language spec</button><input id="file" type="file" accept=".json,application/json" hidden></div></div></header>
+<main>
+  <div class="intro">
+    <h1>Name Maker</h1>
+    <p>Build a naming language for your world. Give places shared roots, a spelling, and endings that fit the land.</p>
+  </div>
+  <div class="workspace">
+    <form class="panel editor" id="editor">
+      <h2>Language pack</h2>
+      <p class="pack-help">Name your language and choose a lineage. Then edit its roots, endings, and sound rules below. The results update as you edit.</p>
+      <div class="fields">
+        <label>Language name<input name="title" maxlength="80" required></label>
+        <label>Lineage hint<select name="lineage" aria-describedby="lineage-help"></select></label>
+      </div>
+      <small id="lineage-help">Changing lineage loads new roots, endings, sounds, and spelling. Your language name and language for meanings carry over.</small>
+      <label class="block">Language for meanings<select name="meaningLanguage"></select>
+        <small>Changes the starter glosses and site labels. Custom glosses can be written in any language.</small>
+      </label>
+      <p class="pack-status" id="saved" role="status"></p>
+      <div class="editor-tabs" role="tablist" aria-label="Pack editor">
+        <button id="ending-tab" type="button" role="tab" aria-selected="true" aria-controls="ending-panel">Endings</button>
+        <button id="root-tab" type="button" role="tab" aria-selected="false" aria-controls="root-panel" tabindex="-1">Roots</button>
+        <button id="sound-tab" type="button" role="tab" aria-selected="false" aria-controls="sound-panel" tabindex="-1">Sounds &amp; spelling</button>
+      </div>
+      <section id="ending-panel" role="tabpanel" aria-labelledby="ending-tab">
+        <p class="ending-example">A root and an ending make a place name. For a sheltered bay, the generator uses a bay ending from this list.</p>
+        <p class="mapping-help">Separate alternatives with commas, such as <strong>en, er</strong>. They share a meaning. “Any settlement” supplies endings for places without a match.</p>
+        <div id="endings"></div>
+        <button id="add-ending" type="button">Add ending +</button>
+      </section>
+      <section id="root-panel" role="tabpanel" aria-labelledby="root-tab" hidden>
+        <p class="mapping-help">Give recurring roots a meaning, such as <strong>vel</strong> for alder. The generator also invents roots from your sound patterns.</p>
+        <div class="root-head" aria-hidden="true"><span>Root</span><span>Meaning <span class="optional">optional</span></span><span></span></div>
+        <div id="roots"></div>
+        <button id="add-root" type="button">Add root +</button>
+      </section>
+      <section id="sound-panel" role="tabpanel" aria-labelledby="sound-tab" hidden>
+        <p class="mapping-help">Separate sounds and patterns with spaces or commas. Earlier entries are more common. To set exact relative weights, use <code>ch:3 sh:1</code> or <code>CVC:4 VN:1</code>. In a weighted list, plain entries count as 1.</p>
+        <div class="fields">
+          <label>Consonants (C)<textarea name="onset" rows="2" maxlength="8000" spellcheck="false"></textarea></label>
+          <label>Vowels (V)<textarea name="vowel" rows="2" maxlength="8000" spellcheck="false"></textarea></label>
+          <label>Codas (N)<textarea name="coda" rows="2" maxlength="8000" spellcheck="false"></textarea></label>
+        </div>
+        <label class="block">Sound patterns<textarea name="patterns" rows="2" maxlength="8000" spellcheck="false"></textarea><small>Build a pattern from C for consonants, V for vowels, and N for codas. For example, <code>CV CVC CVN VN CCVN VVN VVC CVVC</code>.</small></label>
+        <label class="block">Spelling rules<textarea name="spelling" rows="2" maxlength="8000" spellcheck="false" placeholder="sh = š"></textarea><small>One literal replacement per line, applied in order to the whole name.</small></label>
+        <label class="block">Join root and ending<select name="separator"><option value="">Together</option><option value="-">With a hyphen</option><option value=" ">With a space</option></select></label>
+      </section>
+    </form>
+    <section class="panel workbench" aria-labelledby="generate-title">
+      <div class="results-head"><div><h2 id="generate-title">Place names</h2><p id="language-caption"></p></div><button type="button" id="copy">Copy names</button></div>
+      <form id="site-form" class="site">
+        <div class="fields">
+          <label>Show<select id="output" aria-label="Show"><option value="names">Place names</option><option value="roots">Roots only</option></select></label>
+          <label>Batch size<select id="count" aria-label="Batch size"><option value="12">12</option><option value="30" selected>30</option><option value="60">60</option></select></label>
+          <label>Position hint<select id="site" aria-label="Position hint" name="site"></select></label>
+          <label>Site ID <span class="optional">optional</span><input id="key" maxlength="100" placeholder="e.g. West Reach or 32, 14"></label>
+        </div>
+        <label class="block">Root source<select id="root-source" aria-label="Root source"><option value="mix">Mix lexicon and invented roots</option><option value="sounds">Invent from sounds</option><option value="wild">Wild patterns</option><option value="lexicon">Root lexicon only</option></select><small id="root-source-help">The mix favors roots from the lexicon.</small></label>
+        <div class="batch"><label>Seed <input id="seed" value="1" maxlength="40"></label><button id="batch" class="primary" type="button">New batch ↻</button></div>
+      </form>
+      <p id="notice" role="status"></p>
+      <ol id="results" aria-label="Generated results"></ol>
+    </section>
+  </div>
+  <footer class="reference"><a href="https://mapcouch.com/place-names">Place-name guide ↗</a><a href="https://mapcouch.com/blog/names-that-fit-the-land">Names that fit the land ↗</a></footer>
+</main>
+<dialog id="spec-dialog" aria-labelledby="spec-title">
+  <div class="results-head"><h2 id="spec-title">Language spec</h2><button id="close-spec" type="button">Close</button></div>
+  <p class="pack-help" id="spec-help">This JSON contains the current language pack. Use Import pack to reopen it in Name Maker, or use the generator module in another app.</p>
+  <textarea id="spec-json" aria-label="Language pack JSON" aria-describedby="spec-help" readonly rows="15" spellcheck="false"></textarea>
+  <div class="spec-actions"><button id="copy-spec" class="primary" type="button">Copy JSON</button><button id="download-spec" type="button">Download JSON</button><span id="spec-status" role="status"></span></div>
+</dialog>
+</body>
+</html>
