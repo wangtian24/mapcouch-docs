@@ -63,4 +63,8 @@ on the site; this copy is updated whenever something new is published there.
 
 ## Tools
 
-- [Name Maker](tools/name-maker.html): build a naming language from roots, endings and sounds, and generate place names that fit the land. One HTML file with nothing to install: open the link, choose **Download raw file**, then open the file in your browser.
+- **Name Maker**: build a naming language from roots, endings and sounds, and generate place names that fit the land.
+  - [Open it in your browser](https://wangtian24.github.io/mapcouch-docs/tools/name-maker/) (GitHub Pages; nothing to install)
+  - [Source and docs](tools/name-maker/): the app, its generator module (`engine.mjs`) and a starter pack
+  - [One-file version](tools/name-maker.html): download the raw file and open it in your browser
+  - [Release name-maker-v1.0.0](https://github.com/wangtian24/mapcouch-docs/releases/tag/name-maker-v1.0.0): zip of the app and a starter pack JSON
